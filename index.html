@@ -1,0 +1,2215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Новогодний Адвент-календарь</title>
+
+  <!-- Шрифты Google Fonts с поддержкой кириллицы: Inter (интерфейс) и Cormorant Garamond (праздничные заголовки) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS (CDN) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Конфигурация Tailwind CSS: ручное переключение темы (class) для День/Ночь, шрифты и анимации -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Cormorant Garamond', 'Georgia', 'serif'],
+          },
+          keyframes: {
+            shake: {
+              '0%, 100%': { transform: 'translateX(0)' },
+              '20%': { transform: 'translateX(-6px) rotate(-1.5deg)' },
+              '40%': { transform: 'translateX(6px) rotate(1.5deg)' },
+              '60%': { transform: 'translateX(-4px) rotate(-0.8deg)' },
+              '80%': { transform: 'translateX(4px) rotate(0.8deg)' },
+            },
+            modalIn: {
+              '0%': { opacity: '0', transform: 'scale(0.95) translateY(12px)' },
+              '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+            },
+            softPulse: {
+              '0%, 100%': { boxShadow: '0 0 0 0 rgba(245, 158, 11, 0.45)' },
+              '50%': { boxShadow: '0 0 26px 5px rgba(245, 158, 11, 0.28)' },
+            },
+          },
+          animation: {
+            shake: 'shake 0.45s cubic-bezier(.36,.07,.19,.97) both',
+            modalIn: 'modalIn 0.25s ease-out both',
+            softPulse: 'softPulse 2.8s ease-in-out infinite',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Библиотека праздничного конфетти canvas-confetti (CDN) -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <!-- Компактные CSS-анимации исключительно для элементов фоновой новогодней сцены -->
+  <style>
+    /* Плавное появление элементов прогресса на ёлке, домике и гирлянде */
+    .stage-item {
+      opacity: 0;
+      transform: scale(0.75);
+      transform-box: fill-box;
+      transform-origin: center;
+      transition: opacity 0.85s ease, transform 0.85s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .stage-item.is-active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* Мерцание звёзд и гирлянд */
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.35; transform: scale(0.92); }
+      50% { opacity: 1; transform: scale(1.14); }
+    }
+    .animate-twinkle {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: twinkle 2.8s ease-in-out infinite;
+    }
+    .animate-twinkle-slow {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: twinkle 4.2s ease-in-out infinite;
+    }
+
+    /* Сияние золотой звезды на макушке ёлки */
+    @keyframes starGlow {
+      0%, 100% { opacity: 0.65; transform: scale(0.94); }
+      50% { opacity: 1; transform: scale(1.16); }
+    }
+    .animate-star-glow {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: starGlow 2.4s ease-in-out infinite;
+    }
+
+    /* Мягкий дым из трубы пряничного домика */
+    @keyframes chimneySmoke {
+      0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+      20% { opacity: 0.55; }
+      75% { opacity: 0.25; }
+      100% { transform: translate(18px, -48px) scale(1.9); opacity: 0; }
+    }
+    .smoke-puff {
+      animation: chimneySmoke 4.8s ease-out infinite;
+    }
+
+    /* Плывущие дневные облака */
+    @keyframes driftCloud {
+      0% { transform: translateX(-20vw); }
+      100% { transform: translateX(120vw); }
+    }
+    .cloud-drift-1 { animation: driftCloud 78s linear infinite; }
+    .cloud-drift-2 { animation: driftCloud 108s linear infinite; animation-delay: -38s; }
+    .cloud-drift-3 { animation: driftCloud 92s linear infinite; animation-delay: -66s; }
+
+    /* Пролёт Санты на санях с упряжкой оленей */
+    @keyframes santaFly {
+      0% {
+        transform: translate3d(-290px, 24px, 0) rotate(-3deg);
+        opacity: 0;
+      }
+      6% { opacity: 0.96; }
+      25% { transform: translate3d(24vw, -12px, 0) rotate(1.5deg); }
+      50% { transform: translate3d(52vw, 14px, 0) rotate(-2deg); }
+      75% { transform: translate3d(80vw, -10px, 0) rotate(1.5deg); }
+      94% { opacity: 0.96; }
+      100% {
+        transform: translate3d(calc(100vw + 300px), 16px, 0) rotate(-2deg);
+        opacity: 0;
+      }
+    }
+    .santa-flying {
+      animation: santaFly 14s cubic-bezier(0.32, 0.04, 0.68, 0.96) forwards;
+    }
+
+    /* Переливы северного сияния */
+    @keyframes auroraWave {
+      0%, 100% { transform: translateX(-4%) skewX(-8deg) scaleY(1); opacity: 0.5; }
+      50% { transform: translateX(4%) skewX(6deg) scaleY(1.14); opacity: 0.88; }
+    }
+    .aurora-ribbon {
+      animation: auroraWave 13s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-twinkle, .animate-twinkle-slow, .animate-star-glow,
+      .smoke-puff, .cloud-drift-1, .cloud-drift-2, .cloud-drift-3, .aurora-ribbon {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen overflow-x-hidden font-sans text-slate-900 antialiased transition-colors duration-700 selection:bg-amber-400/30 dark:text-slate-100">
+
+  <!-- ===================================================================== -->
+  <!-- СЛОЙ 0: МНОГОСЛОЙНАЯ НОВОГОДНЯЯ ФОНОВАЯ СЦЕНА (НЕ МЕШАЕТ КЛИКАМ)      -->
+  <!-- ===================================================================== -->
+  <div id="festive-scene" class="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
+
+    <!-- 1. НЕБО (плавный переход День / Ночь) -->
+    <!-- Дневное зимнее небо -->
+    <div class="absolute inset-0 bg-gradient-to-b from-[#4c9be8] via-[#9fd2f7] to-[#e9f5fd] opacity-100 transition-opacity duration-1000 dark:opacity-0">
+      <div class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#fff5e4]/80 via-[#eef8ff]/35 to-transparent"></div>
+    </div>
+
+    <!-- Ночное звёздное небо -->
+    <div class="absolute inset-0 bg-gradient-to-b from-[#040c1d] via-[#0b1f3a] to-[#12324c] opacity-0 transition-opacity duration-1000 dark:opacity-100"></div>
+
+    <!-- Северное сияние (Этап 4: мягкое днём, особенно яркое и волшебное ночью) -->
+    <div
+      id="scene-aurora"
+      class="absolute inset-x-0 top-0 h-[54vh] opacity-0 transition-opacity duration-1000"
+    >
+      <div class="aurora-ribbon absolute -top-10 left-[6%] h-60 w-[88%] rounded-full bg-gradient-to-r from-emerald-400/25 via-teal-300/40 to-indigo-400/25 blur-3xl"></div>
+      <div class="aurora-ribbon absolute top-8 left-[16%] h-44 w-[68%] rounded-full bg-gradient-to-r from-cyan-300/20 via-emerald-300/35 to-fuchsia-400/20 blur-3xl" style="animation-delay: -5s;"></div>
+    </div>
+
+    <!-- 2. ДНЕВНЫЕ ЭЛЕМЕНТЫ: ЗИМНЕЕ СОЛНЦЕ И ОБЛАКА -->
+    <div class="absolute inset-0 opacity-100 transition-opacity duration-1000 dark:opacity-0">
+      <!-- Зимнее солнце -->
+      <div class="absolute right-[8%] top-[9%] sm:right-[12%] sm:top-[10%]">
+        <div class="h-36 w-36 rounded-full bg-amber-200/45 blur-2xl sm:h-48 sm:w-48"></div>
+        <div class="absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gradient-to-br from-amber-50 via-amber-200 to-amber-300 shadow-[0_0_50px_14px_rgba(253,224,71,0.45)] sm:h-20 sm:w-20"></div>
+      </div>
+
+      <!-- Мягкие плывущие облака -->
+      <svg class="cloud-drift-1 absolute left-0 top-[11%] w-44 text-white/75 sm:w-64" viewBox="0 0 220 70" fill="currentColor">
+        <path d="M28 58h154c15 0 26-9 26-21 0-11-9-20-21-21-4-10-15-16-28-16-10 0-19 4-25 11-5-4-12-6-20-6-16 0-29 10-32 23-3-1-7-2-11-2-15 0-27 10-27 22 0 6 4 10 16 10z" />
+      </svg>
+      <svg class="cloud-drift-2 absolute left-0 top-[21%] w-36 text-white/60 sm:w-52" viewBox="0 0 220 70" fill="currentColor">
+        <path d="M28 58h154c15 0 26-9 26-21 0-11-9-20-21-21-4-10-15-16-28-16-10 0-19 4-25 11-5-4-12-6-20-6-16 0-29 10-32 23-3-1-7-2-11-2-15 0-27 10-27 22 0 6 4 10 16 10z" />
+      </svg>
+      <svg class="cloud-drift-3 absolute left-0 top-[7%] w-28 text-white/50 sm:w-44" viewBox="0 0 220 70" fill="currentColor">
+        <path d="M28 58h154c15 0 26-9 26-21 0-11-9-20-21-21-4-10-15-16-28-16-10 0-19 4-25 11-5-4-12-6-20-6-16 0-29 10-32 23-3-1-7-2-11-2-15 0-27 10-27 22 0 6 4 10 16 10z" />
+      </svg>
+    </div>
+
+    <!-- 3. НОЧНЫЕ ЭЛЕМЕНТЫ: МЕРЦАЮЩИЕ ЗВЁЗДЫ И ЗОЛОТОЙ МЕСЯЦ -->
+    <div class="absolute inset-0 opacity-0 transition-opacity duration-1000 dark:opacity-100">
+      <svg class="absolute inset-0 h-[65vh] w-full" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid slice">
+        <g fill="#fff8dc">
+          <circle class="animate-twinkle" cx="85" cy="70" r="1.8" />
+          <circle class="animate-twinkle-slow" cx="165" cy="145" r="1.3" style="animation-delay: -1.1s" />
+          <circle class="animate-twinkle" cx="250" cy="55" r="2.1" style="animation-delay: -0.6s" />
+          <circle class="animate-twinkle-slow" cx="340" cy="120" r="1.4" style="animation-delay: -2.2s" />
+          <circle class="animate-twinkle" cx="430" cy="68" r="1.7" style="animation-delay: -1.5s" />
+          <circle class="animate-twinkle-slow" cx="520" cy="155" r="1.2" style="animation-delay: -0.4s" />
+          <circle class="animate-twinkle" cx="610" cy="48" r="2.2" style="animation-delay: -2.7s" />
+          <circle class="animate-twinkle-slow" cx="695" cy="115" r="1.5" style="animation-delay: -1.8s" />
+          <circle class="animate-twinkle" cx="790" cy="64" r="1.8" style="animation-delay: -0.9s" />
+          <circle class="animate-twinkle-slow" cx="875" cy="148" r="1.4" style="animation-delay: -2.4s" />
+          <circle class="animate-twinkle" cx="980" cy="52" r="2.0" style="animation-delay: -1.3s" />
+          <circle class="animate-twinkle-slow" cx="1115" cy="130" r="1.6" style="animation-delay: -0.5s" />
+          <circle class="animate-twinkle" cx="120" cy="230" r="1.2" style="animation-delay: -2.1s" />
+          <circle class="animate-twinkle-slow" cx="290" cy="210" r="1.5" style="animation-delay: -1.6s" />
+          <circle class="animate-twinkle" cx="470" cy="240" r="1.3" style="animation-delay: -0.8s" />
+          <circle class="animate-twinkle-slow" cx="745" cy="215" r="1.6" style="animation-delay: -2.9s" />
+          <circle class="animate-twinkle" cx="920" cy="235" r="1.3" style="animation-delay: -1.2s" />
+          <circle class="animate-twinkle-slow" cx="1065" cy="205" r="1.7" style="animation-delay: -2.0s" />
+        </g>
+      </svg>
+
+      <!-- Золотой месяц -->
+      <div class="absolute right-[8%] top-[9%] sm:right-[12%] sm:top-[10%]">
+        <div class="h-28 w-28 rounded-full bg-amber-300/20 blur-2xl sm:h-36 sm:w-36"></div>
+        <svg class="absolute left-1/2 top-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 text-amber-200 drop-shadow-[0_0_18px_rgba(253,224,71,0.55)] sm:h-20 sm:w-20" viewBox="0 0 64 64" fill="currentColor">
+          <path d="M40.5 8.5A24 24 0 1 0 55.5 46a20 20 0 0 1-24-24 20 20 0 0 1 9-13.5z" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- 4. ПРОЛЕТАЮЩИЙ САНТА НА САНЯХ С УПРЯЖКОЙ ОЛЕНЕЙ -->
+    <div id="santa-wrapper" class="absolute left-0 top-[14%] z-[2] opacity-0 sm:top-[12%]">
+      <svg class="h-14 w-52 drop-shadow-[0_4px_12px_rgba(251,191,36,0.35)] sm:h-20 sm:w-72" viewBox="0 0 360 90" fill="none">
+        <!-- Искрящийся золотой шлейф -->
+        <g opacity="0.88">
+          <circle cx="14" cy="52" r="2.2" fill="#fde68a" class="animate-twinkle" />
+          <circle cx="30" cy="44" r="1.8" fill="#fbbf24" class="animate-twinkle-slow" />
+          <circle cx="42" cy="58" r="2.5" fill="#fef08a" class="animate-twinkle" />
+          <circle cx="58" cy="49" r="1.6" fill="#fde68a" class="animate-twinkle-slow" />
+          <circle cx="70" cy="60" r="2.1" fill="#fbbf24" class="animate-twinkle" />
+          <path d="M6 54 Q 44 46, 84 55" stroke="#fde68a" stroke-width="1.4" stroke-dasharray="3 5" stroke-linecap="round" opacity="0.7" />
+        </g>
+
+        <!-- Сани и Санта -->
+        <g>
+          <path d="M84 64 Q 124 68, 160 63 Q 170 61, 173 54" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" fill="none" />
+          <path d="M90 42 C 92 58, 102 62, 124 62 L 154 61 C 162 60, 166 53, 162 46 L 146 47 C 138 52, 124 52, 114 44 L 90 42 Z" fill="#b91c1c" />
+          <path d="M92 43 L 114 45 C 124 52, 138 52, 146 47 L 162 46" stroke="#fbbf24" stroke-width="2" fill="none" />
+          <!-- Мешок с подарками -->
+          <ellipse cx="108" cy="39" rx="13" ry="11" fill="#92400e" />
+          <circle cx="103" cy="30" r="4" fill="#b45309" />
+          <!-- Силуэт Санты -->
+          <path d="M124 48 C 125 35, 134 30, 141 33 C 147 35, 147 45, 144 50 Z" fill="#dc2626" />
+          <circle cx="136" cy="27" r="5" fill="#fde68a" />
+          <path d="M131 24 Q 137 15, 125 19 Z" fill="#dc2626" />
+          <circle cx="124" cy="19" r="2.2" fill="#ffffff" />
+          <path d="M138 28 Q 144 33, 138 35 Q 134 33, 135 29 Z" fill="#ffffff" />
+        </g>
+
+        <!-- Упряжь -->
+        <path d="M160 48 Q 186 52, 206 43 M162 52 Q 214 55, 256 41 M162 54 Q 246 58, 304 37" stroke="#fbbf24" stroke-width="1.25" opacity="0.85" />
+
+        <!-- Олень 1 -->
+        <g transform="translate(192, 25)">
+          <ellipse cx="22" cy="22" rx="14" ry="7" fill="#78350f" />
+          <path d="M31 19 L 38 9 L 44 10 L 42 15 L 34 22 Z" fill="#78350f" />
+          <path d="M37 9 L 34 2 M36 5 L 39 3 M39 9 L 41 2" stroke="#d97706" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M12 26 L 6 38 M17 27 L 15 39 M29 26 L 35 37 M32 25 L 40 34" stroke="#78350f" stroke-width="2.3" stroke-linecap="round" />
+        </g>
+
+        <!-- Олень 2 -->
+        <g transform="translate(244, 21)">
+          <ellipse cx="22" cy="22" rx="14" ry="7" fill="#854d0e" />
+          <path d="M31 19 L 38 9 L 44 10 L 42 15 L 34 22 Z" fill="#854d0e" />
+          <path d="M37 9 L 34 2 M36 5 L 39 3 M39 9 L 41 2" stroke="#d97706" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M12 26 L 6 38 M17 27 L 15 39 M29 26 L 35 37 M32 25 L 40 34" stroke="#854d0e" stroke-width="2.3" stroke-linecap="round" />
+        </g>
+
+        <!-- Олень 3 (Рудольф со светящимся красным носом!) -->
+        <g transform="translate(296, 16)">
+          <ellipse cx="22" cy="22" rx="14.5" ry="7" fill="#92400e" />
+          <path d="M31 19 L 39 9 L 46 10 L 44 15 L 35 22 Z" fill="#92400e" />
+          <path d="M38 9 L 35 2 M37 5 L 40 3 M40 9 L 43 2" stroke="#f59e0b" stroke-width="1.7" stroke-linecap="round" />
+          <path d="M12 26 L 5 38 M17 27 L 15 39 M29 26 L 36 37 M32 25 L 42 33" stroke="#92400e" stroke-width="2.4" stroke-linecap="round" />
+          <circle cx="46" cy="11.5" r="2.7" fill="#ef4444" />
+          <circle cx="46" cy="11.5" r="6.5" fill="#ef4444" opacity="0.4" class="animate-twinkle" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- 5. ВЕРХНЯЯ ХВОЙНАЯ НОВОГОДНЯЯ ГИРЛЯНДА С ЛАМПОЧКАМИ (лампочки загораются с Этапа 3) -->
+    <div class="absolute inset-x-0 top-0 z-[3] h-14 overflow-hidden">
+      <svg class="h-full w-full" viewBox="0 0 1440 64" preserveAspectRatio="none">
+        <!-- Хвойная ветка -->
+        <path
+          d="M0 4 Q 120 44, 240 10 Q 360 44, 480 10 Q 600 44, 720 10 Q 840 44, 960 10 Q 1080 44, 1200 10 Q 1320 44, 1440 4"
+          fill="none"
+          stroke="#064e3b"
+          stroke-width="11"
+          stroke-linecap="round"
+          opacity="0.9"
+        />
+        <path
+          d="M0 4 Q 120 44, 240 10 Q 360 44, 480 10 Q 600 44, 720 10 Q 840 44, 960 10 Q 1080 44, 1200 10 Q 1320 44, 1440 4"
+          fill="none"
+          stroke="#10b981"
+          stroke-width="4"
+          stroke-dasharray="4 8"
+          stroke-linecap="round"
+          opacity="0.58"
+        />
+        <!-- Выключенные лампочки (видны слегка как декор до этапа 3) -->
+        <g fill="#64748b" opacity="0.35">
+          <circle cx="72" cy="24" r="3.5" />
+          <circle cx="168" cy="24" r="3.5" />
+          <circle cx="312" cy="26" r="3.5" />
+          <circle cx="408" cy="26" r="3.5" />
+          <circle cx="552" cy="26" r="3.5" />
+          <circle cx="648" cy="26" r="3.5" />
+          <circle cx="792" cy="26" r="3.5" />
+          <circle cx="888" cy="26" r="3.5" />
+          <circle cx="1032" cy="26" r="3.5" />
+          <circle cx="1128" cy="26" r="3.5" />
+          <circle cx="1272" cy="26" r="3.5" />
+          <circle cx="1368" cy="24" r="3.5" />
+        </g>
+        <!-- Мерцающие зажжённые лампочки (Этап 3+) -->
+        <g id="top-garland-lights" class="stage-item">
+          <g class="animate-twinkle">
+            <circle cx="72" cy="24" r="4.8" fill="#fbbf24" />
+            <circle cx="168" cy="24" r="4.8" fill="#f43f5e" />
+            <circle cx="312" cy="26" r="4.8" fill="#38bdf8" />
+            <circle cx="408" cy="26" r="4.8" fill="#fbbf24" />
+            <circle cx="552" cy="26" r="4.8" fill="#34d399" />
+            <circle cx="648" cy="26" r="4.8" fill="#f43f5e" />
+            <circle cx="792" cy="26" r="4.8" fill="#fbbf24" />
+            <circle cx="888" cy="26" r="4.8" fill="#38bdf8" />
+            <circle cx="1032" cy="26" r="4.8" fill="#f43f5e" />
+            <circle cx="1128" cy="26" r="4.8" fill="#fbbf24" />
+            <circle cx="1272" cy="26" r="4.8" fill="#34d399" />
+            <circle cx="1368" cy="24" r="4.8" fill="#fbbf24" />
+          </g>
+          <g class="animate-twinkle-slow" style="animation-delay: -1.4s">
+            <circle cx="120" cy="28" r="5.2" fill="#fde047" />
+            <circle cx="360" cy="28" r="5.2" fill="#fde047" />
+            <circle cx="600" cy="28" r="5.2" fill="#fde047" />
+            <circle cx="840" cy="28" r="5.2" fill="#fde047" />
+            <circle cx="1080" cy="28" r="5.2" fill="#fde047" />
+            <circle cx="1320" cy="28" r="5.2" fill="#fde047" />
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- 6. ЗИМНИЕ ЗАСНЕЖЕННЫЕ ХОЛМЫ И ХВОЙНЫЙ ЛЕС ВДАЛЕКЕ -->
+    <div class="absolute inset-x-0 bottom-0 z-[1] h-[34vh] sm:h-[38vh]">
+      <svg class="h-full w-full" viewBox="0 0 1440 360" preserveAspectRatio="none">
+        <!-- Дальние снежные холмы -->
+        <path
+          d="M0 190 Q 220 110, 480 165 T 980 155 T 1440 175 L 1440 360 L 0 360 Z"
+          class="fill-[#b7dcf4] transition-colors duration-1000 dark:fill-[#0e2640]"
+        />
+        <!-- Силуэты далёкого елового леса -->
+        <g class="fill-[#5e8aa8]/55 transition-colors duration-1000 dark:fill-[#081a2d]">
+          <polygon points="150,200 172,135 194,200" />
+          <polygon points="182,205 208,125 234,205" />
+          <polygon points="222,208 242,150 262,208" />
+          <polygon points="410,195 432,138 454,195" />
+          <polygon points="440,198 466,125 492,198" />
+          <polygon points="580,205 600,152 620,205" />
+          <polygon points="880,195 902,132 924,195" />
+          <polygon points="914,200 942,122 970,200" />
+          <polygon points="1030,192 1052,140 1074,192" />
+          <polygon points="1185,198 1212,128 1239,198" />
+        </g>
+        <!-- Ближние сугробы -->
+        <path
+          d="M0 240 Q 320 185, 690 238 T 1440 220 L 1440 360 L 0 360 Z"
+          class="fill-[#e6f3fc] transition-colors duration-1000 dark:fill-[#16344f]"
+        />
+        <path
+          d="M0 285 Q 420 250, 860 288 T 1440 272 L 1440 360 L 0 360 Z"
+          class="fill-[#f8fcff] transition-colors duration-1000 dark:fill-[#1d4261]"
+        />
+      </svg>
+    </div>
+
+    <!-- 7. НОВОГОДНЯЯ ЁЛКА СЛЕВА ВНИЗУ (УКРАШАЕТСЯ ПО ЭТАПАМ 0..4) -->
+    <div class="absolute -left-8 bottom-0 z-[2] w-48 sm:left-0 sm:w-64 md:w-72 lg:w-80">
+      <svg class="h-auto w-full drop-shadow-xl" viewBox="0 0 280 350" fill="none">
+        <!-- Мягкое праздничное свечение позади ёлки (Этап 4) -->
+        <g id="tree-aura" class="stage-item">
+          <ellipse cx="140" cy="190" rx="115" ry="128" fill="#fbbf24" opacity="0.2" />
+        </g>
+
+        <!-- Снежный сугроб под ёлкой -->
+        <ellipse cx="140" cy="328" rx="116" ry="22" class="fill-white/90 transition-colors duration-1000 dark:fill-[#244c6e]" />
+
+        <!-- Ствол -->
+        <rect x="124" y="286" width="32" height="42" rx="5" fill="#5c3317" />
+
+        <!-- Базовая заснеженная ель (Этап 0: спокойная без украшений) -->
+        <g>
+          <!-- Нижний ярус -->
+          <path d="M140 165 L 36 294 Q 140 310, 244 294 Z" fill="#0f5132" />
+          <path d="M140 165 L 140 302 Q 196 303, 244 294 Z" fill="#0b3d26" opacity="0.45" />
+          <path d="M40 289 Q 66 297, 88 286 Q 112 299, 140 290 Q 168 300, 194 287 Q 218 297, 240 289 L 235 280 Q 140 293, 45 280 Z" class="fill-white/90 dark:fill-sky-100/85" />
+
+          <!-- Средний ярус -->
+          <path d="M140 104 L 56 226 Q 140 242, 224 226 Z" fill="#146c43" />
+          <path d="M140 104 L 140 234 Q 186 235, 224 226 Z" fill="#0e4f31" opacity="0.42" />
+          <path d="M60 221 Q 85 229, 108 218 Q 134 230, 160 218 Q 188 229, 220 221 L 214 212 Q 140 224, 66 212 Z" class="fill-white/90 dark:fill-sky-100/85" />
+
+          <!-- Верхний ярус -->
+          <path d="M140 48 L 80 156 Q 140 170, 200 156 Z" fill="#198754" />
+          <path d="M140 48 L 140 163 Q 172 164, 200 156 Z" fill="#12633d" opacity="0.38" />
+          <path d="M84 152 Q 108 160, 134 150 Q 162 160, 196 152 L 190 144 Q 140 154, 90 144 Z" class="fill-white/90 dark:fill-sky-100/85" />
+        </g>
+
+        <!-- ЭТАП 2 (8–15 дней): Серебристо-золотая пушистая мишура на ёлке -->
+        <g id="tree-tinsel-2" class="stage-item">
+          <path d="M98 134 Q 140 154, 184 134" stroke="#fde68a" stroke-width="5.5" stroke-dasharray="2 5" stroke-linecap="round" opacity="0.88" />
+          <path d="M74 198 Q 140 224, 208 198" stroke="#e0f2fe" stroke-width="6" stroke-dasharray="2 5" stroke-linecap="round" opacity="0.88" />
+          <path d="M54 266 Q 140 296, 226 266" stroke="#fde68a" stroke-width="6.5" stroke-dasharray="2 5" stroke-linecap="round" opacity="0.88" />
+        </g>
+
+        <!-- ЭТАП 3 (16–23 дней): Мерцающая гирлянда на ёлке -->
+        <g id="tree-garland-3" class="stage-item">
+          <path d="M96 130 Q 140 150, 186 130" stroke="#fbbf24" stroke-width="2.2" fill="none" stroke-linecap="round" />
+          <path d="M72 194 Q 140 220, 210 194" stroke="#fbbf24" stroke-width="2.4" fill="none" stroke-linecap="round" />
+          <path d="M52 262 Q 140 292, 228 262" stroke="#fbbf24" stroke-width="2.6" fill="none" stroke-linecap="round" />
+          <g class="animate-twinkle">
+            <circle cx="114" cy="138" r="3.6" fill="#fef08a" />
+            <circle cx="144" cy="144" r="3.6" fill="#fb7185" />
+            <circle cx="170" cy="136" r="3.6" fill="#7dd3fc" />
+            <circle cx="96" cy="204" r="3.8" fill="#fef08a" />
+            <circle cx="136" cy="212" r="3.8" fill="#34d399" />
+            <circle cx="178" cy="208" r="3.8" fill="#fef08a" />
+            <circle cx="84" cy="272" r="4" fill="#fb7185" />
+            <circle cx="128" cy="280" r="4" fill="#fef08a" />
+            <circle cx="172" cy="278" r="4" fill="#7dd3fc" />
+            <circle cx="206" cy="270" r="4" fill="#fef08a" />
+          </g>
+        </g>
+
+        <!-- ЭТАП 1 (1–7 дней): Первые красные и золотые ёлочные шары -->
+        <g id="tree-ornaments-1" class="stage-item">
+          <circle cx="126" cy="116" r="7" fill="#ef4444" />
+          <circle cx="124" cy="113" r="2" fill="#fecaca" />
+          <circle cx="158" cy="140" r="7.5" fill="#f59e0b" />
+          <circle cx="155" cy="137" r="2.2" fill="#fef3c7" />
+          <circle cx="105" cy="190" r="8" fill="#ef4444" />
+          <circle cx="102" cy="187" r="2.3" fill="#fecaca" />
+          <circle cx="164" cy="202" r="8" fill="#f59e0b" />
+          <circle cx="161" cy="199" r="2.3" fill="#fef3c7" />
+          <circle cx="94" cy="256" r="8.5" fill="#f59e0b" />
+          <circle cx="91" cy="253" r="2.5" fill="#fef3c7" />
+          <circle cx="182" cy="260" r="8.5" fill="#ef4444" />
+          <circle cx="179" cy="257" r="2.5" fill="#fecaca" />
+        </g>
+
+        <!-- ЭТАП 2 (8–15 дней): Больше разноцветных шаров и карамельные тросточки -->
+        <g id="tree-ornaments-2" class="stage-item">
+          <circle cx="150" cy="96" r="6.5" fill="#38bdf8" />
+          <circle cx="148" cy="94" r="2" fill="#e0f2fe" />
+          <circle cx="136" cy="172" r="7.5" fill="#ec4899" />
+          <circle cx="134" cy="169" r="2.2" fill="#fce7f3" />
+          <circle cx="184" cy="184" r="7" fill="#38bdf8" />
+          <circle cx="182" cy="182" r="2" fill="#e0f2fe" />
+          <circle cx="140" cy="246" r="8" fill="#a855f7" />
+          <circle cx="137" cy="243" r="2.2" fill="#f3e8ff" />
+          <circle cx="68" cy="272" r="6.5" fill="#38bdf8" />
+          <circle cx="212" cy="272" r="6.5" fill="#fbbf24" />
+          <!-- Карамельные тросточки -->
+          <path d="M114 148 L 114 166 M114 148 A 5 5 0 0 1 124 148" stroke="#ffffff" stroke-width="3.6" stroke-linecap="round" />
+          <path d="M114 148 L 114 166 M114 148 A 5 5 0 0 1 124 148" stroke="#ef4444" stroke-width="3.6" stroke-dasharray="3 4" stroke-linecap="round" />
+          <path d="M158 242 L 158 262 M158 242 A 5.5 5.5 0 0 1 169 242" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round" />
+          <path d="M158 242 L 158 262 M158 242 A 5.5 5.5 0 0 1 169 242" stroke="#ef4444" stroke-width="3.8" stroke-dasharray="3 4" stroke-linecap="round" />
+        </g>
+
+        <!-- ЭТАП 3 (16–23 дней): Коробки с подарками под ёлкой -->
+        <g id="tree-gifts-3" class="stage-item">
+          <!-- Красная коробка -->
+          <rect x="64" y="294" width="38" height="32" rx="4" fill="#dc2626" />
+          <rect x="79" y="294" width="8" height="32" fill="#fbbf24" />
+          <rect x="64" y="306" width="38" height="7" fill="#fbbf24" />
+          <path d="M83 294 C 76 286, 71 292, 83 294 C 95 292, 90 286, 83 294" stroke="#fbbf24" stroke-width="2.5" fill="none" />
+          <!-- Синяя коробка -->
+          <rect x="176" y="298" width="36" height="28" rx="4" fill="#2563eb" />
+          <rect x="190" y="298" width="7" height="28" fill="#f8fafc" />
+          <rect x="176" y="309" width="36" height="6" fill="#f8fafc" />
+          <!-- Изумрудная коробка -->
+          <rect x="108" y="302" width="34" height="26" rx="4" fill="#059669" />
+          <rect x="122" y="302" width="6" height="26" fill="#fde047" />
+          <rect x="108" y="312" width="34" height="6" fill="#fde047" />
+        </g>
+
+        <!-- ЭТАП 4 (24–31 день): Максимально нарядная ёлка — сияющая золотая Звезда, доп. подарки и искры -->
+        <g id="tree-finale-4" class="stage-item">
+          <!-- Дополнительные подарки -->
+          <rect x="144" y="300" width="30" height="28" rx="4" fill="#f59e0b" />
+          <rect x="156" y="300" width="6" height="28" fill="#dc2626" />
+          <rect x="144" y="311" width="30" height="6" fill="#dc2626" />
+          <rect x="42" y="306" width="24" height="22" rx="4" fill="#9333ea" />
+          <rect x="51" y="306" width="5" height="22" fill="#fde68a" />
+
+          <!-- Яркая золотая звезда на макушке -->
+          <circle cx="140" cy="38" r="28" fill="#fbbf24" opacity="0.38" class="animate-star-glow" />
+          <circle cx="140" cy="38" r="16" fill="#fef08a" opacity="0.6" class="animate-star-glow" />
+          <polygon
+            points="140,11 146.8,29 165.5,29.5 150.5,40.5 156,58 140,47 124,58 129.5,40.5 114.5,29.5 133.2,29"
+            fill="#fde047"
+            stroke="#f59e0b"
+            stroke-width="2"
+            stroke-linejoin="round"
+          />
+
+          <!-- Волшебные искорки вокруг ёлки -->
+          <g fill="#fef08a" class="animate-twinkle">
+            <path d="M52 140 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3 z" />
+            <path d="M226 155 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5 z" />
+            <path d="M214 78 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 z" />
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- 8. УЮТНЫЙ ПРЯНИЧНЫЙ ДОМИК СПРАВА ВНИЗУ (ОЖИВАЕТ ПО ЭТАПАМ 0..4) -->
+    <div class="absolute -right-8 bottom-0 z-[2] w-48 sm:right-2 sm:w-64 md:w-72 lg:w-80">
+      <svg class="h-auto w-full drop-shadow-xl" viewBox="0 0 280 270" fill="none">
+        <!-- Тёплое праздничное сияние вокруг домика (Этап 4) -->
+        <g id="house-aura-4" class="stage-item">
+          <ellipse cx="145" cy="182" rx="116" ry="76" fill="#fbbf24" opacity="0.22" />
+        </g>
+
+        <!-- Мягкий дым из трубы (Этап 1+) -->
+        <g id="house-smoke-1" class="stage-item">
+          <circle class="smoke-puff fill-white/80 dark:fill-slate-200/55" cx="204" cy="64" r="9" />
+          <circle class="smoke-puff fill-white/70 dark:fill-slate-200/45" cx="208" cy="58" r="11" style="animation-delay: -1.6s" />
+          <circle class="smoke-puff fill-white/60 dark:fill-slate-200/35" cx="202" cy="62" r="8" style="animation-delay: -3.2s" />
+        </g>
+
+        <!-- Снежный сугроб под домиком -->
+        <ellipse cx="145" cy="248" rx="116" ry="20" class="fill-white/90 transition-colors duration-1000 dark:fill-[#244c6e]" />
+
+        <!-- Труба -->
+        <rect x="190" y="64" width="26" height="54" rx="3" fill="#9a3412" />
+        <rect x="186" y="60" width="34" height="10" rx="5" fill="#ffffff" />
+
+        <!-- Стены пряничного домика -->
+        <path d="M56 134 L 145 64 L 234 134 L 234 242 L 56 242 Z" fill="#a15524" stroke="#7c3a14" stroke-width="2" />
+        <rect x="54" y="134" width="10" height="108" rx="4" fill="#fef3c7" opacity="0.9" />
+        <rect x="226" y="134" width="10" height="108" rx="4" fill="#fef3c7" opacity="0.9" />
+        <path d="M59 140 L 59 236 M231 140 L 231 236" stroke="#ef4444" stroke-width="5" stroke-dasharray="7 8" stroke-linecap="round" />
+
+        <!-- Арочная дверь -->
+        <path d="M123 242 L 123 184 A 22 22 0 0 1 167 184 L 167 242 Z" fill="#6d2e11" stroke="#fff7ed" stroke-width="3" />
+        <circle cx="158" cy="208" r="3" fill="#fbbf24" />
+
+        <!-- Приглушённые окна (Этап 0) -->
+        <rect x="74" y="166" width="36" height="36" rx="6" class="fill-slate-700/85 dark:fill-slate-900" stroke="#fff7ed" stroke-width="3.5" />
+        <rect x="180" y="166" width="36" height="36" rx="6" class="fill-slate-700/85 dark:fill-slate-900" stroke="#fff7ed" stroke-width="3.5" />
+        <circle cx="145" cy="122" r="16" class="fill-slate-700/85 dark:fill-slate-900" stroke="#fff7ed" stroke-width="3.5" />
+
+        <!-- ЭТАП 1 (1–7 дней): Тёплый уютный свет в окнах -->
+        <g id="house-windows-1" class="stage-item">
+          <rect x="76" y="168" width="32" height="32" rx="4" fill="#fde047" />
+          <rect x="76" y="168" width="32" height="32" rx="4" fill="#f59e0b" opacity="0.35" />
+          <rect x="182" y="168" width="32" height="32" rx="4" fill="#fde047" />
+          <rect x="182" y="168" width="32" height="32" rx="4" fill="#f59e0b" opacity="0.35" />
+          <circle cx="145" cy="122" r="14" fill="#fde047" />
+          <!-- Ореол света вокруг окон -->
+          <rect x="68" y="160" width="48" height="48" rx="12" fill="#fbbf24" class="opacity-15 dark:opacity-35" />
+          <rect x="174" y="160" width="48" height="48" rx="12" fill="#fbbf24" class="opacity-15 dark:opacity-35" />
+        </g>
+
+        <!-- Переплёты окон поверх света -->
+        <g stroke="#fff7ed" stroke-width="2.6">
+          <line x1="92" y1="166" x2="92" y2="202" />
+          <line x1="74" y1="184" x2="110" y2="184" />
+          <line x1="198" y1="166" x2="198" y2="202" />
+          <line x1="180" y1="184" x2="216" y2="184" />
+          <line x1="145" y1="106" x2="145" y2="138" />
+          <line x1="129" y1="122" x2="161" y2="122" />
+        </g>
+
+        <!-- Снежная крыша из сахарной глазури -->
+        <path d="M36 142 L 145 52 L 254 142" stroke="#7c2d12" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" />
+        <path
+          d="M34 138 L 145 48 L 256 138 Q 246 154, 232 142 Q 218 156, 204 142 Q 190 156, 176 142 Q 160 154, 145 140 Q 130 154, 114 142 Q 100 156, 86 142 Q 72 156, 58 142 Q 44 154, 34 138 Z"
+          fill="#ffffff"
+        />
+
+        <!-- ЭТАП 2 (8–15 дней): Леденцы у входа, рождественский венок и подсветка крыши -->
+        <g id="house-decor-2" class="stage-item">
+          <!-- Рождественский венок над дверью -->
+          <circle cx="145" cy="162" r="10.5" fill="none" stroke="#15803d" stroke-width="5" />
+          <circle cx="145" cy="172" r="3.2" fill="#ef4444" />
+          <circle cx="139" cy="157" r="1.8" fill="#fbbf24" />
+          <circle cx="151" cy="157" r="1.8" fill="#fbbf24" />
+
+          <!-- Подсветка крыши -->
+          <g class="animate-twinkle">
+            <circle cx="58" cy="148" r="3.6" fill="#fbbf24" />
+            <circle cx="86" cy="148" r="3.6" fill="#f43f5e" />
+            <circle cx="114" cy="148" r="3.6" fill="#38bdf8" />
+            <circle cx="176" cy="148" r="3.6" fill="#34d399" />
+            <circle cx="204" cy="148" r="3.6" fill="#fbbf24" />
+            <circle cx="232" cy="148" r="3.6" fill="#f43f5e" />
+          </g>
+
+          <!-- Леденцы-трости по бокам входа -->
+          <path d="M108 244 L 108 220 A 5 5 0 0 1 118 220" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round" />
+          <path d="M108 244 L 108 220 A 5 5 0 0 1 118 220" stroke="#ef4444" stroke-width="3.8" stroke-dasharray="3 4" stroke-linecap="round" />
+          <path d="M182 244 L 182 220 A 5 5 0 0 0 172 220" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round" />
+          <path d="M182 244 L 182 220 A 5 5 0 0 0 172 220" stroke="#ef4444" stroke-width="3.8" stroke-dasharray="3 4" stroke-linecap="round" />
+        </g>
+
+        <!-- ЭТАП 4 (24–31 день): Огоньки на коньке крыши и волшебные искорки -->
+        <g id="house-finale-4" class="stage-item">
+          <g class="animate-twinkle-slow">
+            <circle cx="145" cy="54" r="5" fill="#ef4444" />
+            <circle cx="118" cy="76" r="4.5" fill="#fbbf24" />
+            <circle cx="172" cy="76" r="4.5" fill="#34d399" />
+            <circle cx="92" cy="98" r="4.5" fill="#38bdf8" />
+            <circle cx="198" cy="98" r="4.5" fill="#ec4899" />
+            <circle cx="66" cy="119" r="4.5" fill="#f43f5e" />
+            <circle cx="224" cy="119" r="4.5" fill="#fbbf24" />
+          </g>
+          <g fill="#fef08a" class="animate-twinkle">
+            <path d="M72 74 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5 z" />
+            <path d="M236 86 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 z" />
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <!-- ХОЛСТ ДЛЯ ФРАКТАЛЬНЫХ КРИСТАЛЛИЧЕСКИХ СНЕЖИНОК (pointer-events: none) -->
+  <canvas id="snow-canvas" class="pointer-events-none fixed inset-0 z-[15] h-full w-full" aria-hidden="true"></canvas>
+
+  <!-- ТОЧКА МОНТИРОВАНИЯ ПАНЕЛИ АВТОРА (рендерится ТОЛЬКО если CONFIG.showAuthorTestPanel === true) -->
+  <div id="author-panel-mount" class="relative z-30"></div>
+
+  <!-- ===================================================================== -->
+  <!-- ОСНОВНОЙ ИНТЕРФЕЙС КАЛЕНДАРЯ (БЕЗ ПЕРЕКЛЮЧАТЕЛЕЙ ПОГОДЫ)              -->
+  <!-- ===================================================================== -->
+  <div class="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col px-4 pb-28 pt-12 sm:px-6 sm:pb-36 sm:pt-16 lg:px-8">
+
+    <!-- Шапка календаря -->
+    <header class="mb-8 text-center sm:mb-10">
+      <!-- Бейдж периода (информационный, без каких-либо кнопок управления погодой) -->
+      <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-sky-900/15 bg-white/80 px-4 py-1.5 text-xs font-semibold tracking-wider text-sky-950 uppercase shadow-sm backdrop-blur-md dark:border-amber-300/25 dark:bg-slate-900/65 dark:text-amber-200">
+        <svg class="h-3.5 w-3.5 text-amber-500 dark:text-amber-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6L12 2z" />
+        </svg>
+        <span id="calendar-period-badge">Декабрь 2026</span>
+      </div>
+
+      <!-- Заголовок -->
+      <h1
+        id="calendar-title"
+        class="font-serif text-4xl font-bold tracking-tight text-slate-900 drop-shadow-[0_2px_10px_rgba(255,255,255,0.7)] sm:text-5xl md:text-6xl dark:text-amber-50 dark:drop-shadow-[0_2px_14px_rgba(0,0,0,0.7)]"
+      >
+        Новогодний Адвент-календарь
+      </h1>
+
+      <!-- Подзаголовок -->
+      <p
+        id="calendar-subtitle"
+        class="mx-auto mt-3 max-w-2xl rounded-2xl bg-white/50 px-4 py-2 text-sm leading-relaxed text-slate-800 backdrop-blur-sm sm:text-base dark:bg-slate-950/35 dark:text-slate-200"
+      >
+        Открывайте по одному окошку каждый день и наблюдайте, как оживает новогодняя сказка!
+      </p>
+
+      <!-- Компактный индикатор прогресса и этапа украшения сцены -->
+      <div class="mx-auto mt-5 max-w-lg rounded-2xl border border-sky-900/15 bg-white/80 p-4 shadow-md shadow-sky-900/5 backdrop-blur-md dark:border-white/15 dark:bg-slate-900/70 dark:shadow-black/30">
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+          <span id="stage-label" class="inline-flex items-center gap-1.5 font-semibold text-emerald-800 dark:text-amber-200">
+            <span>❄️</span>
+            <span>Этап 0: Спокойная зимняя сказка</span>
+          </span>
+          <span id="progress-text" class="font-bold text-amber-700 dark:text-amber-300">0 из 31</span>
+        </div>
+
+        <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200/90 dark:bg-slate-950/80">
+          <div
+            id="progress-bar"
+            class="h-full rounded-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500 transition-all duration-700"
+            style="width: 0%"
+          ></div>
+        </div>
+
+        <!-- 4 вехи преображения сцены -->
+        <div class="mt-2.5 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+          <span data-stage-dot="1" class="transition-colors">🏠 Огни и шары</span>
+          <span data-stage-dot="2" class="transition-colors">🎀 Декор</span>
+          <span data-stage-dot="3" class="transition-colors">🎁 Гирлянды</span>
+          <span data-stage-dot="4" class="transition-colors">⭐ Звезда и сияние</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Сетка 31 ячейки -->
+    <main class="flex-1">
+      <div
+        id="calendar-grid"
+        class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-5 lg:grid-cols-6"
+        role="list"
+        aria-label="Дни адвент-календаря"
+      >
+        <!-- Карточки генерируются автоматически -->
+      </div>
+    </main>
+
+    <!-- Подвал -->
+    <footer class="mt-12 text-center">
+      <p class="inline-block rounded-full border border-sky-900/10 bg-white/70 px-4 py-1.5 text-xs font-medium text-slate-700 backdrop-blur-md dark:border-white/10 dark:bg-slate-900/60 dark:text-slate-300">
+        Пусть каждый день декабря приближает настоящее чудо ✨
+      </p>
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- МОДАЛЬНОЕ ОКНО ЗАДАНИЯ                                                -->
+  <!-- ===================================================================== -->
+  <dialog
+    id="task-modal"
+    class="m-auto w-[calc(100%-2rem)] max-w-xl rounded-3xl border border-sky-900/15 bg-white/95 p-0 text-slate-900 shadow-2xl shadow-slate-900/30 backdrop:bg-slate-950/65 backdrop:backdrop-blur-sm open:animate-modalIn dark:border-amber-300/25 dark:bg-[#0b1d2e]/95 dark:text-slate-100 dark:shadow-black/70"
+    aria-labelledby="modal-title"
+  >
+    <div class="relative flex max-h-[88vh] flex-col overflow-hidden rounded-3xl">
+      <!-- Праздничная верхняя полоса -->
+      <div class="h-1.5 w-full bg-gradient-to-r from-red-500 via-amber-400 to-emerald-500"></div>
+
+      <!-- Кнопка закрытия -->
+      <button
+        id="modal-close-btn"
+        type="button"
+        class="absolute right-4 top-5 z-10 flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white/85 text-slate-700 backdrop-blur-sm transition hover:border-amber-400 hover:bg-amber-50 hover:text-amber-700 active:scale-95 dark:border-white/15 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-amber-300/50 dark:hover:bg-slate-800 dark:hover:text-amber-200"
+        aria-label="Закрыть окно"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12" />
+        </svg>
+      </button>
+
+      <!-- Контент модального окна -->
+      <div class="overflow-y-auto p-6 sm:p-8">
+        <!-- Бейдж дня -->
+        <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-400/30 dark:bg-amber-400/10 dark:text-amber-300">
+          <span>🎁</span>
+          <span id="modal-day-label">День 1 · 1 декабря 2026</span>
+        </div>
+
+        <!-- Заголовок задания -->
+        <h2
+          id="modal-title"
+          class="pr-10 font-serif text-3xl font-bold leading-tight text-slate-900 sm:text-4xl dark:text-amber-50"
+        >
+          Название задания
+        </h2>
+
+        <!--
+          АВТОМАТИЧЕСКОЕ КАДРИРОВАНИЕ И ЦЕНТРИРОВАНИЕ КАРТИНКИ ИСКЛЮЧИТЕЛЬНО ЧЕРЕЗ TAILWIND:
+          aspect-video / aspect-[16/9] + overflow-hidden + rounded-xl на контейнере
+          и w-full h-full object-cover object-center на теге <img>.
+        -->
+        <div
+          id="modal-image-wrapper"
+          class="relative mt-5 hidden aspect-video w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-900/10 dark:border-white/10 dark:bg-slate-900/40"
+        >
+          <img
+            id="modal-image"
+            src=""
+            alt=""
+            class="h-full w-full object-cover object-center transition-transform duration-500 hover:scale-105"
+            loading="lazy"
+          />
+        </div>
+
+        <!-- Описание задания -->
+        <div
+          id="modal-description"
+          class="mt-5 whitespace-pre-line text-sm leading-relaxed text-slate-700 sm:text-base dark:text-slate-200"
+        ></div>
+
+        <!-- Кнопки-ссылки на внешние ресурсы -->
+        <div id="modal-links-wrapper" class="mt-6 hidden border-t border-slate-200 pt-5 dark:border-white/10">
+          <p class="mb-3 text-xs font-semibold tracking-wider text-slate-500 uppercase dark:text-slate-400">Полезные ссылки</p>
+          <div id="modal-links" class="flex flex-wrap gap-2.5"></div>
+        </div>
+
+        <!-- Кнопка «Готово» -->
+        <div class="mt-7 flex justify-end">
+          <button
+            id="modal-done-btn"
+            type="button"
+            class="w-full rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 px-6 py-3 text-sm font-semibold text-white shadow-lg shadow-amber-500/25 transition hover:from-amber-400 hover:to-amber-500 active:scale-[0.98] sm:w-auto dark:from-amber-400 dark:to-amber-500 dark:text-slate-950"
+          >
+            Отлично, спасибо!
+          </button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ===================================================================== -->
+  <!-- ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ (TOAST)                                       -->
+  <!-- ===================================================================== -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed bottom-6 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 translate-y-4 items-center gap-3 rounded-2xl border border-amber-500/35 bg-slate-900/95 px-4 py-3.5 text-sm text-amber-50 opacity-0 shadow-2xl shadow-black/50 backdrop-blur-md transition-all duration-300"
+  >
+    <span id="toast-icon" class="text-lg">🔒</span>
+    <span id="toast-message" class="leading-snug">Эта ячейка ещё закрыта</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- СКРИПТ: КОНФИГУРАЦИЯ, КОНТЕНТ И ЛОГИКА                                -->
+  <!-- ===================================================================== -->
+  <script>
+    /* =========================================================================
+     * 1. КОНФИГУРАЦИЯ КАЛЕНДАРЯ (РЕДАКТИРУЙТЕ ЭТОТ БЛОК ПОД СЕБЯ)
+     * ========================================================================= */
+    const CONFIG = {
+      // Год и месяц календаря (по умолчанию декабрь 2026)
+      year: 2026,
+      month: 12,
+
+      // Заголовок и подзаголовок на странице
+      title: 'Новогодний Адвент-календарь',
+      subtitle:
+        'Открывайте по одному окошку каждый день, выполняйте тёплые задания и наблюдайте, как наряжается новогодняя сказка!',
+
+      // Панель тестирования для автора:
+      // true  — сверху видна сворачиваемая панель для проверки дат, прогресса, дня/ночи, погоды и Санты.
+      // false — ПЕРЕД ОТПРАВКОЙ ПОЛУЧАТЕЛЮ ПОСТАВЬТЕ false! Панель полностью исчезнет из DOM,
+      //         будет использоваться реальное время устройства и случайная погода (60/20/20).
+      showAuthorTestPanel: true,
+
+      // Тестовая дата по умолчанию (действует ТОЛЬКО когда showAuthorTestPanel: true)
+      defaultTestDate: '2026-12-05',
+
+      // Веса вероятностей случайной погоды при каждой загрузке страницы (в сумме 1.0):
+      // 60% — Ясно (без снега), 20% — Небольшой снег, 20% — Снегопад
+      weatherWeights: {
+        clear: 0.60,
+        lightSnow: 0.20,
+        heavySnow: 0.20,
+      },
+    };
+
+    /* =========================================================================
+     * 2. КОНТЕНТ НА 31 ДЕНЬ (ЗАПОЛНИТЕ СВОИ ЗАДАНИЯ ЗДЕСЬ)
+     *
+     * Формат каждого дня:
+     *   day:         номер дня (1–31)
+     *   title:       заголовок задания
+     *   description: текст задания (можно использовать переносы строк \n)
+     *   image:       URL картинки или путь к локальному файлу ('' если без картинки).
+     *                Любые пропорции автоматически центрируются и кадрируются Tailwind!
+     *   links:       массив ссылок вида { label: 'Текст кнопки', url: 'https://...' }
+     * ========================================================================= */
+    const DAYS_DATA = [
+      // --- ПРИМЕРЫ (ДНИ 1–3) С КАРТИНКАМИ РАЗНЫХ ПРОПОРЦИЙ ДЛЯ ДЕМОНСТРАЦИИ КАДРИРОВАНИЯ ---
+      {
+        day: 1,
+        title: 'Создаём зимнее настроение',
+        description:
+          'С первым днём зимы! Сегодняшнее задание очень уютное и простое:\n\n1. Заварите кружку любимого какао, чая с корицей или глинтвейна.\n2. Включите спокойный зимний плейлист.\n3. Зажгите свечу или гирлянду и проведите 15 минут без спешки.\n\nПосмотрите на фон: после открытия первого окошка в пряничном домике загорится свет, из трубы пойдёт дым, а на ёлке появятся первые шары!',
+        // Портретное фото (2:3) — Tailwind автоматически центрирует и обрезает под 16:9
+        image:
+          'https://images.unsplash.com/photo-1512389142860-9c449e58a543?auto=format&fit=crop&w=640&h=960&q=80',
+        links: [
+          {
+            label: 'Зимний джаз у камина (YouTube)',
+            url: 'https://www.youtube.com/results?search_query=cozy+winter+christmas+jazz+fireplace',
+          },
+        ],
+      },
+      {
+        day: 2,
+        title: 'Вечер доброго кино',
+        description:
+          'Устройте домашний киносеанс под тёплым пледом!\n\nВыберите фильм, который дарит ощущение сказки — «Один дома», «Гарри Поттер», «Клаус» или любимую новогоднюю комедию.\n\nБонус: приготовьте мандарины или ароматный попкорн до начала титров.',
+        // Квадратное фото (1:1) — Tailwind автоматически центрирует и обрезает под 16:9
+        image:
+          'https://images.unsplash.com/photo-1543589077-47d81606c1bf?auto=format&fit=crop&w=800&h=800&q=80',
+        links: [
+          {
+            label: 'Подборка новогодних фильмов',
+            url: 'https://www.kinopoisk.ru/lists/movies/theme_new_year/',
+          },
+          {
+            label: 'Трейлер мультфильма «Клаус»',
+            url: 'https://www.youtube.com/results?search_query=klaus+trailer',
+          },
+        ],
+      },
+      {
+        day: 3,
+        title: 'Аромат корицы и выпечки',
+        description:
+          'Ничто так не наполняет дом праздником, как запах свежей выпечки!\n\nИспеките имбирное печенье или загляните в любимую пекарню за горячей булочкой с корицей и кардамоном. Сделайте уютное фото на память!',
+        // Широкая панорама (~2.8:1) — Tailwind автоматически центрирует и обрезает под 16:9
+        image:
+          'https://images.unsplash.com/photo-1481391032119-d89fee407e44?auto=format&fit=crop&w=1400&h=500&q=80',
+        links: [
+          {
+            label: 'Рецепт имбирного печенья',
+            url: 'https://www.google.com/search?q=простой+рецепт+имбирного+печенья',
+          },
+        ],
+      },
+
+      // --- ЗАГОТОВКИ ДЛЯ АВТОРА (ДНИ 4–31): ЗАМЕНИТЕ title, description, image И links ---
+      { day: 4, title: 'Задание дня 4', description: 'Текст задания дня 4 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 5, title: 'Задание дня 5', description: 'Текст задания дня 5 — отредактируйте этот блок в массиве DAYS_DATA.\n\nПодсказка: в поле image можно указать любую ссылку — Tailwind сам обрежет фото под 16:9.', image: '', links: [] },
+      { day: 6, title: 'Задание дня 6', description: 'Текст задания дня 6 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 7, title: 'Задание дня 7', description: 'Текст задания дня 7 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 8, title: 'Задание дня 8', description: 'Текст задания дня 8 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 9, title: 'Задание дня 9', description: 'Текст задания дня 9 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 10, title: 'Задание дня 10', description: 'Текст задания дня 10 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 11, title: 'Задание дня 11', description: 'Текст задания дня 11 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 12, title: 'Задание дня 12', description: 'Текст задания дня 12 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 13, title: 'Задание дня 13', description: 'Текст задания дня 13 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 14, title: 'Задание дня 14', description: 'Текст задания дня 14 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 15, title: 'Задание дня 15', description: 'Текст задания дня 15 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 16, title: 'Задание дня 16', description: 'Текст задания дня 16 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 17, title: 'Задание дня 17', description: 'Текст задания дня 17 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 18, title: 'Задание дня 18', description: 'Текст задания дня 18 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 19, title: 'Задание дня 19', description: 'Текст задания дня 19 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 20, title: 'Задание дня 20', description: 'Текст задания дня 20 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 21, title: 'Задание дня 21', description: 'Текст задания дня 21 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 22, title: 'Задание дня 22', description: 'Текст задания дня 22 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 23, title: 'Задание дня 23', description: 'Текст задания дня 23 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 24, title: 'Задание дня 24', description: 'Текст задания дня 24 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 25, title: 'Задание дня 25', description: 'Текст задания дня 25 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 26, title: 'Задание дня 26', description: 'Текст задания дня 26 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 27, title: 'Задание дня 27', description: 'Текст задания дня 27 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 28, title: 'Задание дня 28', description: 'Текст задания дня 28 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 29, title: 'Задание дня 29', description: 'Текст задания дня 29 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      { day: 30, title: 'Задание дня 30', description: 'Текст задания дня 30 — отредактируйте этот блок в массиве DAYS_DATA.', image: '', links: [] },
+      {
+        day: 31,
+        title: 'С наступающим Новым годом!',
+        description:
+          'Финальное торжественное окошко календаря! Замените этот текст в массиве DAYS_DATA на ваше главное поздравление или особенный сюрприз.',
+        image: '',
+        links: [],
+      },
+    ];
+
+    /* =========================================================================
+     * 3. ВНУТРЕННЯЯ ЛОГИКА КАЛЕНДАРЯ, СЦЕНЫ И ФРАКТАЛЬНОГО СНЕГОПАДА
+     * ========================================================================= */
+    (function () {
+      'use strict';
+
+      const MONTHS_NOMINATIVE = [
+        'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+        'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь',
+      ];
+      const MONTHS_GENITIVE = [
+        'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+        'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря',
+      ];
+
+      // Ровно 3 погодных режима (метель полностью убрана)
+      const WEATHER_META = {
+        clear: { label: 'Ясно', icon: '✨' },
+        lightSnow: { label: 'Небольшой снег', icon: '🌨️' },
+        heavySnow: { label: 'Снегопад', icon: '❄️' },
+      };
+
+      // 5 этапов визуального преображения сцены (0, 1–7, 8–15, 16–23, 24–31)
+      const STAGE_LABELS = [
+        { icon: '❄️', text: 'Этап 0: Спокойная зимняя сказка' },
+        { icon: '🏠', text: 'Этап 1: Огни в домике и первые шары' },
+        { icon: '🎀', text: 'Этап 2: Венок, леденцы и мишура' },
+        { icon: '🎁', text: 'Этап 3: Гирлянды и подарки под ёлкой' },
+        { icon: '⭐', text: 'Этап 4: Звезда и северное сияние!' },
+      ];
+
+      const STORAGE_KEY = `advent_calendar_opened_${CONFIG.year}_${CONFIG.month}`;
+
+      // DOM-ссылки
+      const els = {
+        html: document.documentElement,
+        authorPanelMount: document.getElementById('author-panel-mount'),
+        periodBadge: document.getElementById('calendar-period-badge'),
+        title: document.getElementById('calendar-title'),
+        subtitle: document.getElementById('calendar-subtitle'),
+        stageLabel: document.getElementById('stage-label'),
+        progressText: document.getElementById('progress-text'),
+        progressBar: document.getElementById('progress-bar'),
+        grid: document.getElementById('calendar-grid'),
+        modal: document.getElementById('task-modal'),
+        modalCloseBtn: document.getElementById('modal-close-btn'),
+        modalDoneBtn: document.getElementById('modal-done-btn'),
+        modalDayLabel: document.getElementById('modal-day-label'),
+        modalTitle: document.getElementById('modal-title'),
+        modalImageWrapper: document.getElementById('modal-image-wrapper'),
+        modalImage: document.getElementById('modal-image'),
+        modalDescription: document.getElementById('modal-description'),
+        modalLinksWrapper: document.getElementById('modal-links-wrapper'),
+        modalLinks: document.getElementById('modal-links'),
+        toast: document.getElementById('toast'),
+        toastIcon: document.getElementById('toast-icon'),
+        toastMessage: document.getElementById('toast-message'),
+        // Элементы фоновой сцены
+        santaWrapper: document.getElementById('santa-wrapper'),
+        sceneAurora: document.getElementById('scene-aurora'),
+        topGarlandLights: document.getElementById('top-garland-lights'),
+        treeAura: document.getElementById('tree-aura'),
+        treeOrnaments1: document.getElementById('tree-ornaments-1'),
+        treeOrnaments2: document.getElementById('tree-ornaments-2'),
+        treeTinsel2: document.getElementById('tree-tinsel-2'),
+        treeGarland3: document.getElementById('tree-garland-3'),
+        treeGifts3: document.getElementById('tree-gifts-3'),
+        treeFinale4: document.getElementById('tree-finale-4'),
+        houseSmoke1: document.getElementById('house-smoke-1'),
+        houseWindows1: document.getElementById('house-windows-1'),
+        houseDecor2: document.getElementById('house-decor-2'),
+        houseAura4: document.getElementById('house-aura-4'),
+        houseFinale4: document.getElementById('house-finale-4'),
+      };
+
+      /* -----------------------------------------------------------------------
+       * Вспомогательные функции работы с датами, вероятностями и хранилищем
+       * ----------------------------------------------------------------------- */
+      function createLocalDate(year, month1Based, day) {
+        return new Date(year, month1Based - 1, day, 0, 0, 0, 0);
+      }
+
+      function getRealToday() {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      }
+
+      function parseDateString(str) {
+        if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+        const [y, m, d] = str.split('-').map(Number);
+        return createLocalDate(y, m, d);
+      }
+
+      function formatDateForInput(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      /**
+       * Определяет время суток по локальному времени клиента:
+       * День: 07:00–18:59, Ночь: 19:00–06:59.
+       */
+      function detectIsNightFromClock() {
+        const hour = new Date().getHours();
+        return hour < 7 || hour >= 19;
+      }
+
+      /**
+       * Случайный выбор погоды при загрузке с учётом весов из CONFIG.weatherWeights
+       * (по умолчанию: 60% clear, 20% lightSnow, 20% heavySnow).
+       */
+      function rollWeightedWeather() {
+        const weights = CONFIG.weatherWeights || { clear: 0.6, lightSnow: 0.2, heavySnow: 0.2 };
+        const wClear = Math.max(0, Number(weights.clear) || 0);
+        const wLight = Math.max(0, Number(weights.lightSnow) || 0);
+        const wHeavy = Math.max(0, Number(weights.heavySnow) || 0);
+        const total = wClear + wLight + wHeavy;
+
+        if (total <= 0) return 'clear';
+
+        const r = Math.random() * total;
+        if (r < wClear) return 'clear';
+        if (r < wClear + wLight) return 'lightSnow';
+        return 'heavySnow';
+      }
+
+      function loadOpenedDays() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return new Set();
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return new Set(parsed.filter((n) => Number.isInteger(n) && n >= 1 && n <= 31));
+          }
+        } catch (err) {
+          console.warn('Не удалось прочитать прогресс из localStorage:', err);
+        }
+        return new Set();
+      }
+
+      function saveOpenedDays() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify([...openedDays]));
+        } catch (err) {
+          console.warn('Не удалось сохранить прогресс в localStorage:', err);
+        }
+      }
+
+      function getDayData(dayNumber) {
+        const found = DAYS_DATA.find((item) => item.day === dayNumber);
+        if (found) return found;
+        return {
+          day: dayNumber,
+          title: `Задание дня ${dayNumber}`,
+          description: `Текст задания дня ${dayNumber} — заполните в массиве DAYS_DATA.`,
+          image: '',
+          links: [],
+        };
+      }
+
+      /**
+       * Возвращает текущий этап преображения сцены (0..4):
+       * 0 дней -> 0; 1–7 -> 1; 8–15 -> 2; 16–23 -> 3; 24–31 -> 4.
+       */
+      function getProgressStage(openedCount) {
+        if (openedCount >= 24) return 4;
+        if (openedCount >= 16) return 3;
+        if (openedCount >= 8) return 2;
+        if (openedCount >= 1) return 1;
+        return 0;
+      }
+
+      // Состояние приложения
+      let openedDays = loadOpenedDays();
+      let lastKnownStage = -1;
+      let toastTimer = null;
+
+      // Дата (если режим автора выключен — строго реальная дата клиента)
+      let simulatedDate = CONFIG.showAuthorTestPanel
+        ? (parseDateString(CONFIG.defaultTestDate) || createLocalDate(CONFIG.year, CONFIG.month, 5))
+        : null;
+
+      // Время суток (если режим автора выключен — строго 'auto')
+      let timeMode = 'auto';
+      let isNightNow = detectIsNightFromClock();
+
+      // Погода при каждой загрузке выбирается случайно (60% ясно / 20% небольшой снег / 20% снегопад)
+      let currentWeather = rollWeightedWeather();
+
+      function getEffectiveToday() {
+        if (CONFIG.showAuthorTestPanel && simulatedDate instanceof Date) {
+          return simulatedDate;
+        }
+        return getRealToday();
+      }
+
+      /* -----------------------------------------------------------------------
+       * Toast-уведомления и праздничное конфетти
+       * ----------------------------------------------------------------------- */
+      function showToast(message, icon = '🔒') {
+        els.toastIcon.textContent = icon;
+        els.toastMessage.textContent = message;
+
+        els.toast.classList.remove('opacity-0', 'translate-y-4');
+        els.toast.classList.add('opacity-100', 'translate-y-0');
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          els.toast.classList.remove('opacity-100', 'translate-y-0');
+          els.toast.classList.add('opacity-0', 'translate-y-4');
+        }, 3400);
+      }
+
+      function fireConfetti(extraFestive = false) {
+        try {
+          if (typeof confetti !== 'function') return;
+          confetti({
+            particleCount: extraFestive ? 95 : 55,
+            spread: extraFestive ? 85 : 68,
+            origin: { y: 0.62 },
+            colors: ['#fbbf24', '#fde68a', '#34d399', '#ef4444', '#f8fafc'],
+            disableForReducedMotion: true,
+          });
+        } catch (err) {
+          console.warn('Эффект конфетти недоступен:', err);
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+       * Движок фрактальных кристаллических снежинок (60 FPS, offscreen-спрайты)
+       * ----------------------------------------------------------------------- */
+      const fractalSnowEngine = (function () {
+        const canvas = document.getElementById('snow-canvas');
+        const ctx = canvas ? canvas.getContext('2d') : null;
+        const reducedMotion =
+          window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        let width = 0;
+        let height = 0;
+        let mode = 'clear';
+        let flakes = [];
+
+        // Кэши предварительно отрисованных 6-лучевых фрактальных снежинок (для Дня и Ночи)
+        const spritesDay = [];
+        const spritesNight = [];
+
+        // 6 уникальных рецептов 6-лучевых дендритных кристаллов
+        const CRYSTAL_RECIPES = [
+          {
+            size: 96,
+            depth: 2,
+            branches: [
+              { pos: 0.36, len: 0.44 },
+              { pos: 0.64, len: 0.36 },
+              { pos: 0.84, len: 0.22 },
+            ],
+            hexCore: 0.16,
+            hexRing: 0,
+            forkTip: true,
+          },
+          {
+            size: 96,
+            depth: 3,
+            branches: [
+              { pos: 0.42, len: 0.48 },
+              { pos: 0.72, len: 0.32 },
+            ],
+            hexCore: 0.12,
+            hexRing: 0.32,
+            forkTip: false,
+          },
+          {
+            size: 96,
+            depth: 2,
+            branches: [
+              { pos: 0.28, len: 0.34 },
+              { pos: 0.54, len: 0.46 },
+              { pos: 0.78, len: 0.28 },
+            ],
+            hexCore: 0.22,
+            hexRing: 0.46,
+            forkTip: true,
+          },
+          {
+            size: 96,
+            depth: 3,
+            branches: [
+              { pos: 0.35, len: 0.42 },
+              { pos: 0.66, len: 0.38 },
+            ],
+            hexCore: 0.09,
+            hexRing: 0,
+            forkTip: true,
+          },
+          {
+            size: 96,
+            depth: 2,
+            branches: [
+              { pos: 0.32, len: 0.38 },
+              { pos: 0.58, len: 0.40 },
+              { pos: 0.80, len: 0.26 },
+            ],
+            hexCore: 0.25,
+            hexRing: 0.36,
+            forkTip: false,
+          },
+          {
+            size: 96,
+            depth: 2,
+            branches: [
+              { pos: 0.46, len: 0.46 },
+              { pos: 0.74, len: 0.30 },
+            ],
+            hexCore: 0.14,
+            hexRing: 0.26,
+            forkTip: true,
+          },
+        ];
+
+        // Параметры плотности и спокойного падения для режимов (без метели)
+        const WEATHER_PARAMS = {
+          clear: { count: 0 },
+          lightSnow: {
+            count: 34,
+            sizeMin: 14,
+            sizeMax: 30,
+            vyMin: 0.32,
+            vyMax: 0.78,
+            driftMax: 0.28,
+            swayMin: 0.22,
+            swayMax: 0.55,
+          },
+          heavySnow: {
+            count: 86,
+            sizeMin: 12,
+            sizeMax: 34,
+            vyMin: 0.62,
+            vyMax: 1.48,
+            driftMax: 0.48,
+            swayMin: 0.30,
+            swayMax: 0.75,
+          },
+        };
+
+        /**
+         * Рекурсивно рисует один луч кристаллической снежинки с симметричными ветвлениями под ±60°.
+         */
+        function drawFractalArm(c, length, depth, lineWidth, recipe) {
+          if (length < 2.2) return;
+
+          c.lineWidth = lineWidth;
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.lineTo(0, -length);
+          c.stroke();
+
+          if (depth <= 0) {
+            if (recipe.forkTip && length > 4) {
+              const tipLen = length * 0.28;
+              c.save();
+              c.translate(0, -length * 0.82);
+              for (const dir of [-1, 1]) {
+                c.save();
+                c.rotate((dir * Math.PI) / 3);
+                c.beginPath();
+                c.moveTo(0, 0);
+                c.lineTo(0, -tipLen);
+                c.stroke();
+                c.restore();
+              }
+              c.restore();
+            }
+            return;
+          }
+
+          const angle = Math.PI / 3; // 60° — естественная гексагональная решётка льда
+          for (let i = 0; i < recipe.branches.length; i++) {
+            const b = recipe.branches[i];
+            const subLen = length * b.len;
+            const subWidth = Math.max(0.85, lineWidth * 0.68);
+
+            c.save();
+            c.translate(0, -length * b.pos);
+
+            // Правая ветка (+60°)
+            c.save();
+            c.rotate(angle);
+            drawFractalArm(c, subLen, depth - 1, subWidth, recipe);
+            c.restore();
+
+            // Левая ветка (-60°)
+            c.save();
+            c.rotate(-angle);
+            drawFractalArm(c, subLen, depth - 1, subWidth, recipe);
+            c.restore();
+
+            c.restore();
+          }
+        }
+
+        /**
+         * Рисует правильный шестиугольник (кристаллическое ядро или внутреннее кольцо).
+         */
+        function drawHexagon(c, radius, fillStyle, strokeStyle, lineWidth) {
+          c.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = (i * Math.PI) / 3 - Math.PI / 2;
+            const x = Math.cos(a) * radius;
+            const y = Math.sin(a) * radius;
+            if (i === 0) c.moveTo(x, y);
+            else c.lineTo(x, y);
+          }
+          c.closePath();
+          if (fillStyle) {
+            c.fillStyle = fillStyle;
+            c.fill();
+          }
+          if (strokeStyle) {
+            c.strokeStyle = strokeStyle;
+            c.lineWidth = lineWidth;
+            c.stroke();
+          }
+        }
+
+        /**
+         * Предварительно генерирует спрайт одной 6-лучевой фрактальной снежинки на offscreen-канвасе.
+         */
+        function createSnowflakeSprite(recipe, forNight) {
+          const off = document.createElement('canvas');
+          off.width = recipe.size;
+          off.height = recipe.size;
+          const c = off.getContext('2d');
+
+          const center = recipe.size / 2;
+          const armRadius = recipe.size * 0.41;
+
+          c.translate(center, center);
+          c.lineCap = 'round';
+          c.lineJoin = 'round';
+
+          // В дневной теме добавляем мягкий небесно-ледяной контур-ореол для контрастности на светлом небе,
+          // в ночной — нежное морозное свечение
+          c.strokeStyle = forNight ? 'rgba(240, 249, 255, 0.96)' : 'rgba(255, 255, 255, 0.98)';
+          c.shadowColor = forNight ? 'rgba(186, 230, 253, 0.65)' : 'rgba(30, 96, 155, 0.42)';
+          c.shadowBlur = forNight ? 4 : 3.5;
+
+          // Центральный ледяной шестиугольник
+          if (recipe.hexCore > 0) {
+            drawHexagon(
+              c,
+              armRadius * recipe.hexCore,
+              forNight ? 'rgba(224, 242, 254, 0.35)' : 'rgba(255, 255, 255, 0.5)',
+              c.strokeStyle,
+              1.4
+            );
+          }
+
+          // Декоративное кристаллическое кольцо между лучами
+          if (recipe.hexRing > 0) {
+            drawHexagon(c, armRadius * recipe.hexRing, null, c.strokeStyle, 1.15);
+          }
+
+          // 6 симметричных фрактальных лучей
+          for (let i = 0; i < 6; i++) {
+            c.save();
+            c.rotate((i * Math.PI) / 3);
+            drawFractalArm(c, armRadius, recipe.depth, 2.0, recipe);
+            c.restore();
+          }
+
+          return off;
+        }
+
+        function buildSpriteCaches() {
+          spritesDay.length = 0;
+          spritesNight.length = 0;
+          for (let i = 0; i < CRYSTAL_RECIPES.length; i++) {
+            spritesDay.push(createSnowflakeSprite(CRYSTAL_RECIPES[i], false));
+            spritesNight.push(createSnowflakeSprite(CRYSTAL_RECIPES[i], true));
+          }
+        }
+
+        function createFlake(randomY = true) {
+          const cfg = WEATHER_PARAMS[mode] || WEATHER_PARAMS.lightSnow;
+          const depth = Math.random(); // 0 = дальний план, 1 = ближний план
+          const size = cfg.sizeMin + depth * (cfg.sizeMax - cfg.sizeMin);
+
+          return {
+            spriteIndex: Math.floor(Math.random() * CRYSTAL_RECIPES.length),
+            x: Math.random() * (width + 80) - 40,
+            y: randomY ? Math.random() * height : -size - Math.random() * 40,
+            size,
+            vy: cfg.vyMin + depth * (cfg.vyMax - cfg.vyMin),
+            vx: (Math.random() - 0.45) * cfg.driftMax,
+            alpha: 0.36 + depth * 0.56,
+            angle: Math.random() * Math.PI * 2,
+            spin: (Math.random() < 0.5 ? -1 : 1) * (0.004 + Math.random() * 0.012),
+            phase: Math.random() * Math.PI * 2,
+            phaseSpeed: 0.01 + Math.random() * 0.012,
+            sway: cfg.swayMin + (1 - depth * 0.4) * (cfg.swayMax - cfg.swayMin),
+          };
+        }
+
+        function rebuildFlakes() {
+          if (!width || !height) return;
+          const cfg = WEATHER_PARAMS[mode] || WEATHER_PARAMS.clear;
+          if (!cfg.count) {
+            flakes = [];
+            return;
+          }
+
+          const areaFactor = Math.min(1.2, Math.max(0.55, (width * height) / 1150000));
+          const targetCount = reducedMotion
+            ? Math.max(10, Math.round(cfg.count * 0.3))
+            : Math.round(cfg.count * areaFactor);
+
+          flakes = Array.from({ length: targetCount }, () => createFlake(true));
+        }
+
+        function resize() {
+          if (!canvas || !ctx) return;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          width = window.innerWidth;
+          height = window.innerHeight;
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          rebuildFlakes();
+        }
+
+        function animate() {
+          if (!ctx) return;
+          ctx.clearRect(0, 0, width, height);
+
+          if (mode !== 'clear' && flakes.length > 0) {
+            const activeSprites = isNightNow ? spritesNight : spritesDay;
+
+            for (let i = 0; i < flakes.length; i++) {
+              const f = flakes[i];
+
+              if (!reducedMotion) {
+                f.phase += f.phaseSpeed;
+                f.angle += f.spin;
+                f.y += f.vy;
+                f.x += f.vx + Math.sin(f.phase) * f.sway;
+
+                if (f.y > height + f.size) {
+                  f.y = -f.size;
+                  f.x = Math.random() * (width + 80) - 40;
+                }
+                if (f.x > width + f.size) f.x = -f.size;
+                if (f.x < -f.size) f.x = width + f.size;
+              }
+
+              const sprite = activeSprites[f.spriteIndex];
+              if (sprite) {
+                ctx.save();
+                ctx.globalAlpha = f.alpha;
+                ctx.translate(f.x, f.y);
+                ctx.rotate(f.angle);
+                ctx.drawImage(sprite, -f.size / 2, -f.size / 2, f.size, f.size);
+                ctx.restore();
+              }
+            }
+          }
+
+          requestAnimationFrame(animate);
+        }
+
+        return {
+          init(initialMode) {
+            if (!canvas || !ctx) return;
+            buildSpriteCaches();
+            mode = initialMode;
+            window.addEventListener('resize', resize);
+            resize();
+            animate();
+          },
+          setMode(newMode) {
+            mode = WEATHER_PARAMS[newMode] ? newMode : 'clear';
+            rebuildFlakes();
+          },
+        };
+      })();
+
+      /* -----------------------------------------------------------------------
+       * Время суток (День / Ночь) и визуальный прогресс сцены (Этапы 0..4)
+       * ----------------------------------------------------------------------- */
+      function applyTimeOfDay() {
+        isNightNow = timeMode === 'auto' ? detectIsNightFromClock() : timeMode === 'night';
+        els.html.classList.toggle('dark', isNightNow);
+        updateAuroraVisibility();
+        syncAuthorControlsHighlight();
+      }
+
+      function updateAuroraVisibility() {
+        const stage = getProgressStage(openedDays.size);
+        if (stage >= 4) {
+          // На 4-м этапе северное сияние переливается в небе — ночью особенно ярко
+          els.sceneAurora.style.opacity = isNightNow ? '1' : '0.32';
+        } else {
+          els.sceneAurora.style.opacity = '0';
+        }
+      }
+
+      function setWeather(mode) {
+        if (!WEATHER_META[mode]) return;
+        currentWeather = mode;
+        fractalSnowEngine.setMode(mode);
+        syncAuthorControlsHighlight();
+      }
+
+      function toggleStageEl(el, active) {
+        if (el) el.classList.toggle('is-active', Boolean(active));
+      }
+
+      function updateSceneProgression(announceUpgrade = false) {
+        const count = openedDays.size;
+        const stage = getProgressStage(count);
+        const percent = Math.round((count / 31) * 100);
+
+        // Обновляем компактный индикатор в шапке
+        els.progressText.textContent = `${count} из 31`;
+        els.progressBar.style.width = `${percent}%`;
+
+        const stageInfo = STAGE_LABELS[stage];
+        els.stageLabel.innerHTML = `<span>${stageInfo.icon}</span><span>${stageInfo.text}</span>`;
+
+        document.querySelectorAll('[data-stage-dot]').forEach((dot) => {
+          const reqStage = Number(dot.dataset.stageDot);
+          const reached = stage >= reqStage;
+          dot.classList.toggle('font-semibold', reached);
+          dot.classList.toggle('text-amber-700', reached);
+          dot.classList.toggle('dark:text-amber-300', reached);
+          dot.classList.toggle('opacity-55', !reached);
+        });
+
+        // Этап 1 (1–7 дней): свет в окнах домика, дым из трубы, первые шары на ёлке
+        toggleStageEl(els.houseWindows1, stage >= 1);
+        toggleStageEl(els.houseSmoke1, stage >= 1);
+        toggleStageEl(els.treeOrnaments1, stage >= 1);
+
+        // Этап 2 (8–15 дней): леденцы, венок и подсветка крыши домика + больше шаров и мишура на ёлке
+        toggleStageEl(els.houseDecor2, stage >= 2);
+        toggleStageEl(els.treeOrnaments2, stage >= 2);
+        toggleStageEl(els.treeTinsel2, stage >= 2);
+
+        // Этап 3 (16–23 дней): мерцающие гирлянды на ёлке и вверху страницы + коробки с подарками
+        toggleStageEl(els.treeGarland3, stage >= 3);
+        toggleStageEl(els.topGarlandLights, stage >= 3);
+        toggleStageEl(els.treeGifts3, stage >= 3);
+
+        // Этап 4 (24–31 день): сияющая золотая звезда, северное сияние и максимальное праздничное оформление
+        toggleStageEl(els.treeFinale4, stage >= 4);
+        toggleStageEl(els.treeAura, stage >= 4);
+        toggleStageEl(els.houseAura4, stage >= 4);
+        toggleStageEl(els.houseFinale4, stage >= 4);
+
+        updateAuroraVisibility();
+
+        if (announceUpgrade && lastKnownStage >= 0 && stage > lastKnownStage) {
+          showToast(`Новый этап украшения: ${stageInfo.text}`, stageInfo.icon);
+          fireConfetti(true);
+        }
+        lastKnownStage = stage;
+      }
+
+      /* -----------------------------------------------------------------------
+       * Периодический пролёт Санты на санях
+       * ----------------------------------------------------------------------- */
+      let santaTimer = null;
+
+      function triggerSantaFlyby() {
+        const el = els.santaWrapper;
+        if (!el) return;
+        el.classList.remove('santa-flying');
+        void el.offsetWidth;
+        const randomTop = Math.floor(Math.random() * 11) + 9;
+        el.style.top = `${randomTop}%`;
+        el.classList.add('santa-flying');
+      }
+
+      function scheduleNextSanta() {
+        if (santaTimer) clearTimeout(santaTimer);
+        const delayMs = 28000 + Math.floor(Math.random() * 12000);
+        santaTimer = setTimeout(() => {
+          triggerSantaFlyby();
+          scheduleNextSanta();
+        }, delayMs);
+      }
+
+      /* -----------------------------------------------------------------------
+       * Модальное окно задания
+       * ----------------------------------------------------------------------- */
+      function openTaskModal(dayNumber) {
+        const data = getDayData(dayNumber);
+        const monthGenitive = MONTHS_GENITIVE[CONFIG.month - 1] || 'декабря';
+
+        els.modalDayLabel.textContent = `День ${dayNumber} · ${dayNumber} ${monthGenitive} ${CONFIG.year}`;
+        els.modalTitle.textContent = data.title || `Задание дня ${dayNumber}`;
+        els.modalDescription.textContent = data.description || '';
+
+        // Обработка изображения (кадрирование и центрирование через Tailwind)
+        const imageUrl = typeof data.image === 'string' ? data.image.trim() : '';
+        if (imageUrl) {
+          els.modalImage.onerror = () => {
+            els.modalImage.onerror = null;
+            els.modalImage.src = `https://placehold.co/960x540/0f293a/f5d08a?text=День+${dayNumber}`;
+          };
+          els.modalImage.src = imageUrl;
+          els.modalImage.alt = data.title || `Иллюстрация ко дню ${dayNumber}`;
+          els.modalImageWrapper.classList.remove('hidden');
+        } else {
+          els.modalImage.src = '';
+          els.modalImageWrapper.classList.add('hidden');
+        }
+
+        // Внешние ссылки ({ label, url })
+        els.modalLinks.innerHTML = '';
+        const validLinks = Array.isArray(data.links)
+          ? data.links.filter((link) => link && link.url && (link.label || link.text))
+          : [];
+
+        if (validLinks.length > 0) {
+          validLinks.forEach((link) => {
+            const a = document.createElement('a');
+            a.href = link.url;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.className =
+              'inline-flex items-center gap-2 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-sm font-medium text-amber-900 transition hover:border-amber-500/70 hover:bg-amber-500/20 active:scale-[0.98] dark:border-amber-300/30 dark:bg-amber-400/10 dark:text-amber-200 dark:hover:border-amber-300/60 dark:hover:bg-amber-400/20';
+            a.innerHTML = `
+              <span></span>
+              <svg class="h-4 w-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                <polyline points="15 3 21 3 21 9" />
+                <line x1="10" y1="14" x2="21" y2="3" />
+              </svg>
+            `;
+            a.querySelector('span').textContent = link.label || link.text;
+            els.modalLinks.appendChild(a);
+          });
+          els.modalLinksWrapper.classList.remove('hidden');
+        } else {
+          els.modalLinksWrapper.classList.add('hidden');
+        }
+
+        try {
+          if (!els.modal.open) els.modal.showModal();
+        } catch (err) {
+          els.modal.setAttribute('open', 'open');
+        }
+      }
+
+      function closeTaskModal() {
+        try {
+          if (els.modal.open) els.modal.close();
+        } catch (err) {
+          els.modal.removeAttribute('open');
+        }
+      }
+
+      /* -----------------------------------------------------------------------
+       * Отрисовка сетки из 31 ячейки
+       * ----------------------------------------------------------------------- */
+      function renderCalendar() {
+        const effectiveToday = getEffectiveToday();
+        const monthGenitive = MONTHS_GENITIVE[CONFIG.month - 1] || 'декабря';
+
+        els.grid.innerHTML = '';
+
+        for (let day = 1; day <= 31; day++) {
+          const dayData = getDayData(day);
+          const cellDate = createLocalDate(CONFIG.year, CONFIG.month, day);
+
+          // Строгая проверка дат: будущие дни заблокированы
+          const isUnlocked = effectiveToday.getTime() >= cellDate.getTime();
+          const isToday = effectiveToday.getTime() === cellDate.getTime();
+          const isOpened = openedDays.has(day) && isUnlocked;
+          const isFinale = day === 31;
+          const hasImage = typeof dayData.image === 'string' && dayData.image.trim().length > 0;
+
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.setAttribute('role', 'listitem');
+
+          const finaleSpan = isFinale
+            ? 'col-span-2 sm:col-span-3 md:col-span-5 lg:col-span-6 min-h-[126px] sm:min-h-[140px]'
+            : 'aspect-square min-h-[132px]';
+
+          let stateClasses = '';
+          let statusBadgeHTML = '';
+          let footerHintHTML = '';
+
+          if (!isUnlocked) {
+            // Закрытая будущая ячейка с замочком
+            stateClasses =
+              'border-sky-900/15 bg-white/60 text-slate-500 hover:border-sky-900/25 hover:bg-white/75 dark:border-white/10 dark:bg-slate-900/55 dark:text-slate-400 dark:hover:border-white/20 dark:hover:bg-slate-900/70';
+            statusBadgeHTML = `
+              <span class="flex h-7 w-7 items-center justify-center rounded-full bg-slate-900/5 text-slate-500 dark:bg-white/5 dark:text-slate-400" title="Ещё закрыто">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+              </span>
+            `;
+            footerHintHTML = `<span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">${day} ${monthGenitive}</span>`;
+          } else if (isToday && !isOpened) {
+            // Доступна сегодня (мягкое свечение/пульсация)
+            stateClasses =
+              'border-amber-500 bg-gradient-to-br from-amber-50/95 via-white/90 to-amber-100/85 text-slate-900 shadow-md shadow-amber-500/20 animate-softPulse hover:-translate-y-1 dark:border-amber-300/85 dark:from-amber-500/25 dark:via-emerald-900/65 dark:to-slate-900/85 dark:text-amber-50';
+            statusBadgeHTML = `
+              <span class="rounded-full bg-amber-500 px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase shadow dark:bg-amber-400 dark:text-slate-950">
+                Сегодня
+              </span>
+            `;
+            footerHintHTML = `<span class="text-xs font-semibold text-amber-700 dark:text-amber-200">Открыть ✨</span>`;
+          } else if (isOpened) {
+            // Уже открытая ячейка
+            stateClasses = isToday
+              ? 'border-amber-500/70 bg-white/85 text-slate-900 shadow-sm hover:-translate-y-1 dark:border-amber-300/60 dark:bg-emerald-950/75 dark:text-amber-50'
+              : 'border-emerald-600/35 bg-white/80 text-slate-900 shadow-sm hover:-translate-y-1 hover:border-emerald-600/60 dark:border-emerald-400/35 dark:bg-emerald-950/65 dark:text-emerald-50 dark:hover:border-emerald-300/60';
+            statusBadgeHTML = `
+              <span class="inline-flex items-center gap-1 rounded-full bg-emerald-600/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 ring-1 ring-emerald-600/30 dark:bg-emerald-400/20 dark:text-emerald-300 dark:ring-emerald-400/30">
+                <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                ${isToday ? 'Сегодня' : 'Открыто'}
+              </span>
+            `;
+            footerHintHTML = `<span class="line-clamp-2 text-[11px] font-medium leading-snug text-slate-800 dark:text-slate-100"></span>`;
+          } else {
+            // Доступный прошедший день (ещё не открыт)
+            stateClasses =
+              'border-red-600/30 bg-white/80 text-slate-900 shadow-sm hover:-translate-y-1 hover:border-amber-500 hover:shadow-md dark:border-amber-300/35 dark:bg-slate-900/70 dark:text-amber-100 dark:hover:border-amber-300/75';
+            statusBadgeHTML = `
+              <span class="flex h-7 w-7 items-center justify-center rounded-full bg-red-500/15 text-red-700 dark:bg-amber-400/15 dark:text-amber-300">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 12 20 22 4 22 4 12"></polyline>
+                  <rect x="2" y="7" width="20" height="5"></rect>
+                  <line x1="12" y1="22" x2="12" y2="7"></line>
+                  <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"></path>
+                  <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"></path>
+                </svg>
+              </span>
+            `;
+            footerHintHTML = `<span class="text-[11px] font-semibold text-red-700 group-hover:text-amber-700 dark:text-amber-300/90 dark:group-hover:text-amber-200">Открыть подарок</span>`;
+          }
+
+          card.className = `group relative flex flex-col justify-between overflow-hidden rounded-2xl border p-3.5 text-left backdrop-blur-md transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 active:scale-[0.98] ${finaleSpan} ${stateClasses}`;
+
+          card.setAttribute(
+            'aria-label',
+            isUnlocked
+              ? `День ${day}, доступно для открытия${isOpened ? ', уже открыто' : ''}`
+              : `День ${day}, откроется ${day} ${monthGenitive}`
+          );
+
+          // Фоновое превью картинки на открытой ячейке (w-full h-full object-cover object-center + градиент)
+          const openedPreviewHTML =
+            isOpened && hasImage
+              ? `
+                <div class="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+                  <img
+                    src="${dayData.image.trim().replace(/"/g, '&quot;')}"
+                    alt=""
+                    loading="lazy"
+                    onerror="this.parentElement.style.display='none'"
+                    class="h-full w-full object-cover object-center opacity-30 transition-transform duration-500 group-hover:scale-105 dark:opacity-35"
+                  />
+                  <div class="absolute inset-0 bg-gradient-to-t from-white/90 via-white/55 to-white/30 dark:from-slate-950/90 dark:via-slate-900/60 dark:to-slate-900/35"></div>
+                </div>
+              `
+              : '';
+
+          if (isFinale) {
+            card.innerHTML = `
+              ${openedPreviewHTML}
+              <div class="relative z-10 flex w-full items-center justify-between gap-2">
+                <span class="text-xs font-bold tracking-wider text-red-700 uppercase dark:text-amber-300">🎄 Финал календаря</span>
+                ${statusBadgeHTML}
+              </div>
+              <div class="relative z-10 my-2 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                <div class="flex items-baseline gap-3">
+                  <span class="font-serif text-5xl font-bold leading-none ${isUnlocked ? 'text-slate-900 dark:text-amber-200' : 'text-slate-400 dark:text-slate-500'}">31</span>
+                  <span class="font-serif text-xl font-semibold sm:text-2xl ${isUnlocked ? 'text-slate-800 dark:text-amber-50' : 'text-slate-400 dark:text-slate-500'}">${monthGenitive}</span>
+                </div>
+                <div class="js-card-footer mt-1 sm:mt-0 sm:text-right">${footerHintHTML}</div>
+              </div>
+            `;
+          } else {
+            card.innerHTML = `
+              ${openedPreviewHTML}
+              <div class="relative z-10 flex w-full items-start justify-between gap-1">
+                <span class="font-serif text-3xl font-bold leading-none sm:text-4xl ${
+                  isUnlocked ? 'text-slate-900 dark:text-amber-100' : 'text-slate-400 dark:text-slate-500'
+                }">${day}</span>
+                ${statusBadgeHTML}
+              </div>
+              <div class="js-card-footer relative z-10 mt-auto pt-3">${footerHintHTML}</div>
+            `;
+          }
+
+          if (isOpened) {
+            const footerTextEl = card.querySelector('.js-card-footer span');
+            if (footerTextEl) {
+              footerTextEl.textContent = dayData.title || `День ${day}`;
+            }
+          }
+
+          card.addEventListener('click', () => {
+            if (!isUnlocked) {
+              // Покачивание и toast с датой открытия
+              card.classList.remove('animate-shake');
+              void card.offsetWidth;
+              card.classList.add('animate-shake');
+              showToast(`Эта ячейка откроется ${day} ${monthGenitive}`, '🔒');
+              return;
+            }
+
+            const isFirstTimeOpen = !openedDays.has(day);
+            if (isFirstTimeOpen) {
+              openedDays.add(day);
+              saveOpenedDays();
+              renderCalendar();
+              updateSceneProgression(true);
+              fireConfetti(false);
+            }
+
+            openTaskModal(day);
+          });
+
+          els.grid.appendChild(card);
+        }
+
+        updateSceneProgression(false);
+      }
+
+      /* -----------------------------------------------------------------------
+       * Сворачиваемая панель тестирования для автора
+       * РЕНДЕРИТСЯ В DOM ТОЛЬКО КОГДА CONFIG.showAuthorTestPanel === true
+       * ----------------------------------------------------------------------- */
+      let authorDom = null;
+      let resetConfirmPending = false;
+      let resetConfirmTimer = null;
+
+      function syncAuthorControlsHighlight() {
+        if (!CONFIG.showAuthorTestPanel || !authorDom) return;
+
+        authorDom.dateInput.value = formatDateForInput(getEffectiveToday());
+
+        authorDom.panel.querySelectorAll('.time-preset-btn').forEach((btn) => {
+          const active = btn.dataset.timePreset === timeMode;
+          btn.classList.toggle('border-amber-500', active);
+          btn.classList.toggle('bg-amber-500/20', active);
+          btn.classList.toggle('text-amber-900', active);
+          btn.classList.toggle('dark:text-amber-200', active);
+        });
+
+        authorDom.panel.querySelectorAll('.weather-preset-btn').forEach((btn) => {
+          const active = btn.dataset.weatherPreset === currentWeather;
+          btn.classList.toggle('border-amber-500', active);
+          btn.classList.toggle('bg-amber-500/20', active);
+          btn.classList.toggle('text-amber-900', active);
+          btn.classList.toggle('dark:text-amber-200', active);
+        });
+
+        authorDom.weatherStatus.textContent = `${WEATHER_META[currentWeather].icon} ${WEATHER_META[currentWeather].label}`;
+      }
+
+      function mountAuthorTestPanelIfEnabled() {
+        // Если режим автора выключен — вообще не рендерим панель в DOM
+        if (!CONFIG.showAuthorTestPanel) {
+          if (els.authorPanelMount) els.authorPanelMount.remove();
+          return;
+        }
+
+        const panel = document.createElement('aside');
+        panel.setAttribute('aria-label', 'Панель тестирования для автора');
+        panel.className =
+          'border-b border-amber-500/35 bg-white/92 px-4 py-2.5 text-slate-800 shadow-sm backdrop-blur-md dark:border-amber-400/25 dark:bg-slate-950/88 dark:text-slate-200';
+
+        panel.innerHTML = `
+          <div class="mx-auto max-w-6xl">
+            <!-- Шапка полоски (всегда видна, позволяет свернуть/развернуть панель) -->
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 px-2.5 py-1 font-semibold text-amber-900 ring-1 ring-amber-500/40 dark:bg-amber-400/20 dark:text-amber-200">
+                  <span>🛠️</span>
+                  <span>Режим автора (исчезнет при showAuthorTestPanel: false)</span>
+                </span>
+                <span id="author-weather-status" class="rounded-full bg-slate-900/5 px-2.5 py-0.5 font-medium text-slate-600 dark:bg-white/10 dark:text-slate-300"></span>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  id="author-santa-btn"
+                  type="button"
+                  class="inline-flex items-center gap-1.5 rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-1 font-semibold text-red-700 transition hover:bg-red-500/20 active:scale-95 dark:border-red-400/30 dark:bg-red-500/20 dark:text-red-200"
+                >
+                  <span>🛷</span>
+                  <span>Запустить Санту</span>
+                </button>
+                <button
+                  id="author-collapse-btn"
+                  type="button"
+                  aria-expanded="true"
+                  class="inline-flex items-center gap-1 rounded-lg border border-slate-300/80 bg-white/80 px-2.5 py-1 font-medium text-slate-700 transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/15"
+                >
+                  <span>Свернуть</span>
+                  <svg class="h-3.5 w-3.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <polyline points="18 15 12 9 6 15"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Сворачиваемое тело панели -->
+            <div id="author-panel-body" class="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-200/80 pt-2.5 text-xs dark:border-white/10">
+              <!-- Тестовая дата -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-semibold text-slate-500 dark:text-slate-400">Дата:</span>
+                <input
+                  id="author-date-input"
+                  type="date"
+                  class="rounded-lg border border-slate-300/80 bg-white/80 px-2 py-1 text-xs font-medium text-slate-800 outline-none dark:border-white/15 dark:bg-white/5 dark:text-amber-200 dark:[color-scheme:dark]"
+                />
+                <button
+                  id="author-real-date-btn"
+                  type="button"
+                  class="rounded-lg border border-slate-300/80 bg-white/80 px-2.5 py-1 font-medium transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/15"
+                >
+                  Реальная
+                </button>
+              </div>
+
+              <!-- Быстрый прогресс открытых ячеек -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-semibold text-slate-500 dark:text-slate-400">Прогресс:</span>
+                <button type="button" data-progress-preset="0" class="progress-preset-btn rounded-lg border border-slate-300/80 bg-white/80 px-2 py-1 font-medium transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/15">0</button>
+                <button type="button" data-progress-preset="8" class="progress-preset-btn rounded-lg border border-slate-300/80 bg-white/80 px-2 py-1 font-medium transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/15">8</button>
+                <button type="button" data-progress-preset="16" class="progress-preset-btn rounded-lg border border-slate-300/80 bg-white/80 px-2 py-1 font-medium transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/15">16</button>
+                <button type="button" data-progress-preset="24" class="progress-preset-btn rounded-lg border border-slate-300/80 bg-white/80 px-2 py-1 font-medium transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/15">24</button>
+                <button type="button" data-progress-preset="31" class="progress-preset-btn rounded-lg border border-slate-300/80 bg-white/80 px-2 py-1 font-medium transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/15">31</button>
+                <button
+                  id="author-reset-btn"
+                  type="button"
+                  class="rounded-lg border border-rose-400/40 bg-rose-500/10 px-2.5 py-1 font-medium text-rose-700 transition hover:bg-rose-500/20 dark:border-rose-400/30 dark:bg-rose-500/15 dark:text-rose-200"
+                >
+                  Сброс
+                </button>
+              </div>
+
+              <!-- Проверка Дня / Ночи -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-semibold text-slate-500 dark:text-slate-400">Сутки:</span>
+                <button type="button" data-time-preset="auto" class="time-preset-btn rounded-lg border border-slate-300/80 bg-white/80 px-2.5 py-1 font-medium transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/15">Авто</button>
+                <button type="button" data-time-preset="day" class="time-preset-btn rounded-lg border border-slate-300/80 bg-white/80 px-2.5 py-1 font-medium transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/15">☀️ День</button>
+                <button type="button" data-time-preset="night" class="time-preset-btn rounded-lg border border-slate-300/80 bg-white/80 px-2.5 py-1 font-medium transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/15">🌙 Ночь</button>
+              </div>
+
+              <!-- Предпросмотр 3 погодных режимов (только в режиме автора!) -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-semibold text-slate-500 dark:text-slate-400">Погода:</span>
+                <button
+                  id="author-random-weather-btn"
+                  type="button"
+                  class="rounded-lg border border-sky-400/40 bg-sky-500/10 px-2.5 py-1 font-medium text-sky-800 transition hover:bg-sky-500/20 dark:border-sky-400/30 dark:bg-sky-400/15 dark:text-sky-200"
+                >
+                  🎲 Случайно (60/20/20)
+                </button>
+                <button type="button" data-weather-preset="clear" class="weather-preset-btn rounded-lg border border-slate-300/80 bg-white/80 px-2.5 py-1 font-medium transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/15">Ясно</button>
+                <button type="button" data-weather-preset="lightSnow" class="weather-preset-btn rounded-lg border border-slate-300/80 bg-white/80 px-2.5 py-1 font-medium transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/15">Небольшой снег</button>
+                <button type="button" data-weather-preset="heavySnow" class="weather-preset-btn rounded-lg border border-slate-300/80 bg-white/80 px-2.5 py-1 font-medium transition hover:bg-slate-100 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/15">Снегопад</button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        els.authorPanelMount.appendChild(panel);
+
+        authorDom = {
+          panel,
+          body: panel.querySelector('#author-panel-body'),
+          collapseBtn: panel.querySelector('#author-collapse-btn'),
+          dateInput: panel.querySelector('#author-date-input'),
+          realDateBtn: panel.querySelector('#author-real-date-btn'),
+          resetBtn: panel.querySelector('#author-reset-btn'),
+          santaBtn: panel.querySelector('#author-santa-btn'),
+          randomWeatherBtn: panel.querySelector('#author-random-weather-btn'),
+          weatherStatus: panel.querySelector('#author-weather-status'),
+        };
+
+        // Сворачивание / разворачивание панели
+        let isCollapsed = false;
+        authorDom.collapseBtn.addEventListener('click', () => {
+          isCollapsed = !isCollapsed;
+          authorDom.body.classList.toggle('hidden', isCollapsed);
+          authorDom.collapseBtn.setAttribute('aria-expanded', String(!isCollapsed));
+          authorDom.collapseBtn.querySelector('span').textContent = isCollapsed ? 'Развернуть' : 'Свернуть';
+          authorDom.collapseBtn.querySelector('svg').classList.toggle('rotate-180', isCollapsed);
+        });
+
+        // Тестовая дата
+        authorDom.dateInput.addEventListener('change', (e) => {
+          const parsed = parseDateString(e.target.value);
+          if (parsed) {
+            simulatedDate = parsed;
+            syncAuthorControlsHighlight();
+            renderCalendar();
+            showToast(`Тестовая дата: ${e.target.value}`, '🛠️');
+          }
+        });
+
+        authorDom.realDateBtn.addEventListener('click', () => {
+          simulatedDate = null;
+          syncAuthorControlsHighlight();
+          renderCalendar();
+          showToast('Включена реальная дата устройства', '📅');
+        });
+
+        // Быстрый прогресс (0, 8, 16, 24, 31)
+        panel.querySelectorAll('.progress-preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const count = Number(btn.dataset.progressPreset);
+            openedDays = new Set();
+            for (let i = 1; i <= count; i++) openedDays.add(i);
+            saveOpenedDays();
+
+            // Подстраиваем тестовую дату, чтобы выбранное число ячеек отображалось открытым
+            if (count > 0) {
+              simulatedDate = createLocalDate(CONFIG.year, CONFIG.month, Math.max(5, count));
+            } else {
+              simulatedDate = parseDateString(CONFIG.defaultTestDate) || createLocalDate(CONFIG.year, CONFIG.month, 5);
+            }
+
+            renderCalendar();
+            syncAuthorControlsHighlight();
+            if (count > 0) fireConfetti(count >= 24);
+            const stage = getProgressStage(count);
+            showToast(`Открыто ${count} из 31 — ${STAGE_LABELS[stage].text}`, STAGE_LABELS[stage].icon);
+          });
+        });
+
+        // Двухшаговый сброс прогресса (без alert/confirm)
+        authorDom.resetBtn.addEventListener('click', () => {
+          if (!resetConfirmPending) {
+            resetConfirmPending = true;
+            authorDom.resetBtn.textContent = 'Точно?';
+            authorDom.resetBtn.classList.add('bg-rose-500/35');
+            if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+            resetConfirmTimer = setTimeout(() => {
+              resetConfirmPending = false;
+              authorDom.resetBtn.textContent = 'Сброс';
+              authorDom.resetBtn.classList.remove('bg-rose-500/35');
+            }, 3500);
+            return;
+          }
+
+          resetConfirmPending = false;
+          if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+          authorDom.resetBtn.textContent = 'Сброс';
+          authorDom.resetBtn.classList.remove('bg-rose-500/35');
+
+          openedDays.clear();
+          saveOpenedDays();
+          renderCalendar();
+          showToast('Прогресс сброшен — сцена вернулась на Этап 0', '✨');
+        });
+
+        // Переключение времени суток (Авто / День / Ночь)
+        panel.querySelectorAll('.time-preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            timeMode = btn.dataset.timePreset;
+            applyTimeOfDay();
+            const label =
+              timeMode === 'auto'
+                ? `Авто (${isNightNow ? 'сейчас ночь' : 'сейчас день'})`
+                : timeMode === 'day'
+                  ? 'Дневной режим'
+                  : 'Ночной режим';
+            showToast(label, isNightNow ? '🌙' : '☀️');
+          });
+        });
+
+        // Предпросмотр 3 погодных режимов и случайный бросок 60/20/20
+        authorDom.randomWeatherBtn.addEventListener('click', () => {
+          const rolled = rollWeightedWeather();
+          setWeather(rolled);
+          showToast(`Случайно выпало: ${WEATHER_META[rolled].label}`, WEATHER_META[rolled].icon);
+        });
+
+        panel.querySelectorAll('.weather-preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const w = btn.dataset.weatherPreset;
+            setWeather(w);
+            showToast(`Погода: ${WEATHER_META[w].label}`, WEATHER_META[w].icon);
+          });
+        });
+
+        // Мгновенный запуск Санты
+        authorDom.santaBtn.addEventListener('click', () => {
+          triggerSantaFlyby();
+          showToast('Санта уже летит по небу!', '🛷');
+        });
+
+        syncAuthorControlsHighlight();
+      }
+
+      /* -----------------------------------------------------------------------
+       * Инициализация приложения
+       * ----------------------------------------------------------------------- */
+      function initApp() {
+        // Применяем заголовки и период из CONFIG
+        document.title = CONFIG.title;
+        els.title.textContent = CONFIG.title;
+        els.subtitle.textContent = CONFIG.subtitle;
+        const monthName = MONTHS_NOMINATIVE[CONFIG.month - 1] || 'Декабрь';
+        els.periodBadge.textContent = `${monthName} ${CONFIG.year}`;
+
+        // Закрытие модального окна
+        els.modalCloseBtn.addEventListener('click', closeTaskModal);
+        els.modalDoneBtn.addEventListener('click', closeTaskModal);
+        els.modal.addEventListener('click', (event) => {
+          if (event.target === els.modal) closeTaskModal();
+        });
+
+        // Запускаем тему (День/Ночь), панель автора (если включена), фрактальный снег и сетку
+        applyTimeOfDay();
+        mountAuthorTestPanelIfEnabled();
+        fractalSnowEngine.init(currentWeather);
+        renderCalendar();
+
+        // Проверка смены дня/ночи каждую минуту в автоматическом режиме
+        setInterval(() => {
+          if (timeMode === 'auto') applyTimeOfDay();
+        }, 60000);
+
+        // Первый пролёт Санты через 5 секунд, затем периодически каждые 28–40 секунд
+        setTimeout(() => {
+          triggerSantaFlyby();
+          scheduleNextSanta();
+        }, 5000);
+      }
+
+      window.addEventListener('load', initApp);
+    })();
+  </script>
+</body>
+</html>
